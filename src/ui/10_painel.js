@@ -252,6 +252,7 @@ function setStage(s,pct,text){
 function generate(opts){
   const {cfg,errs}=readForm();showErrs(errs);
   if(Object.keys(errs).length){$('e-grad').scrollIntoView({block:'nearest'});return;}
+  if(!(opts&&opts.replay))marcarOrigem(null,null);
   const comp=composicao(cfg);
   if(!comp.fracoes.length){showErrs({grad:'Não há agregados acima de 2 mm nesta granulometria.'});return;}
   runForm=formSnap();lastCfg=Object.assign(cfg,{comp});sampled=null;stale=false;$('stale-note').hidden=true;

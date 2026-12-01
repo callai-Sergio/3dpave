@@ -1,5 +1,5 @@
 /* ---------- exportação ---------- */
-function setExport(on){['b-zip','b-stla','b-stlv'].forEach(id=>$(id).disabled=!on);if(!on){$('stl-box').hidden=true;$('stl-txt').value='';}}
+function setExport(on){['b-zip','b-stla','b-stlv','b-rel'].forEach(id=>$(id).disabled=!on);if(!on){$('stl-box').hidden=true;$('stl-txt').value='';}}
 function aggTriangles(cb){
   const r=result,m=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(),v=new THREE.Vector3();
   for(let i=0;i<r.tpl.length;i++){const t=r.lib[r.tpl[i]];p.set(r.pos[3*i],r.pos[3*i+1],r.pos[3*i+2]);q.set(r.q[4*i+1],r.q[4*i+2],r.q[4*i+3],r.q[4*i]);s.setScalar(r.sc[i]);m.compose(p,q,s);
