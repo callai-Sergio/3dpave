@@ -1,4 +1,4 @@
-/* Marshall Digital — núcleo de compactação em C (servidor e, depois, WebAssembly no navegador).
+/* 3dpave — núcleo de compactação em C (servidor e, depois, WebAssembly no navegador).
    Porta de src/worker/20_dem.js (DEM de corpos rígidos convexos com película de mastique) e
    src/worker/25_protocolos.js (protocolos [W] pistões, Marshall e giratório, AVC travado/livre).
    As formas, o sorteio das partículas e a coluna solta continuam no JavaScript; este programa recebe as partículas

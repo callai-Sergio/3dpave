@@ -13,7 +13,7 @@ shift $(( $# < 3 ? $# : 3 ))
 
 echo "→ $HOST:$DIR"
 ssh "$HOST" "mkdir -p '$DIR'"
-tar -cf - --exclude='stress/logs' --exclude='*.log' marshall_digital_app.html stress \
+tar -cf - --exclude='stress/logs' --exclude='*.log' 3dpave_app.html stress \
   | ssh "$HOST" "cd '$DIR' && tar -xf - && sed -i 's/\r\$//' stress/server/*.sh"
 ssh "$HOST" "cd '$DIR' && bash stress/server/server_run.sh '$GRID' $*"
 echo

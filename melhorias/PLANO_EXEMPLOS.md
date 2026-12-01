@@ -6,7 +6,7 @@ Status: **implementado em 2026-11-02** (ver HANDOFF.md, itens 6 e 7). O desenho 
 - O resultado que a tela usa é o `res` da mensagem `done` do worker (`src/worker/40_pipeline.js`, fim de `runAll`): `lab` (Int32 por voxel), `phase` (Uint8 por voxel), `pos`/`q`/`tpl`/`sc`/`fr` (partículas), `meshE`, `bubbles`, `st` (estatísticas), `mar.anim` (quadros da animação), mais `tTotal`.
 - A tela recebe isso em `generate()` (`src/ui/10_painel.js`, `worker.onmessage`, ramo `done`): `result=...`, `buildScene(result)`, `renderPanel()`, `setExport(true)`, `initSection()`.
 - Voxel do giratório Ø150: 0,6 mm, cerca de 250 × 250 × 190 = 12 M voxels, então `lab` sozinho tem ~48 MB e `phase` ~12 MB, sem compressão. A saída do núcleo C (`mdsim`, 254 KB) é só a parte DEM (posições e quaternions); voxels, mastique e bolhas são refeitos depois (pós-DEM, 38 s no vid1).
-- O servidor local do pacote (`pacote/src/marshall_simulator/app.py`) já tem `save_file` (diálogo de salvar) e serve os arquivos estáticos; não tem rota para abrir arquivo nem pasta de exemplos.
+- O servidor local do pacote (`pacote/src/pave3d/app.py`) já tem `save_file` (diálogo de salvar) e serve os arquivos estáticos; não tem rota para abrir arquivo nem pasta de exemplos.
 
 ## Passos
 1. **Medir o tamanho real do resultado** (spike, sem mudar o app). Rodar o `runAll` no harness (`stress/engine.mjs`) com Marshall 1200 g e com o giratório, serializar `res` e medir bruto e gzip, separando `lab`, `phase`, `anim`, malha. Pronto quando houver uma tabela de bytes por campo. Decide o passo 2.

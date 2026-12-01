@@ -102,7 +102,7 @@ Reunir a mistura e a queda somam 52 % do tempo.
 |---|---|---|---|
 | 1 | você (vid1) | `gh auth login` | `gh pr list` funciona |
 | 2 | Claude (vid1) | P0: `-ffp-contract=off` nos builds, exemplos recalculados, protocolo corrigido, commit e push | `main` atualizado; nativo e v2 iguais nos 5 casos de `stress/cref` |
-| 3 | você (PC) | `pacote\construir_no_pc.bat` | `MarshallSimulator_1.1.0a2.zip` com o EXE |
+| 3 | você (PC) | `pacote\construir_no_pc.bat` | `3dpave_1.1.0a2.zip` com o EXE |
 | 4 | você (PC) | Abrir o EXE: um exemplo, o [W] 250 g, o Marshall 1200 g, salvar e abrir resultado; anotar os tempos | tudo abre e o AVC reaberto é igual ao gravado |
 | 5 | Claude (vid1) | Publicar a release prévia `v1.1.0a2` com o zip | release no GitHub |
 | 6 | colegas | Rodada de testes com o `TEST_PROTOCOL.md` | fichas preenchidas, com os tempos por PC e o T7 do laboratório |

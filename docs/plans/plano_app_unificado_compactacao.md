@@ -1,11 +1,11 @@
 # Plano: app unificado de compactação (Marshall + giratório)
 
-Complementa o `docs/plans/plano_melhorias_marshall_digital.md` (problemas P1–P7 e KPIs K1–K32), que continua valendo.
+Complementa o `docs/plans/plano_melhorias_3dpave.md` (problemas P1–P7 e KPIs K1–K32), que continua valendo.
 Data: 2026-10-28. Nenhum código foi alterado até aqui.
 
 ## 0. Objetivo
 
-Um único app em vez de três (`marshall_digital_app.html`, `marshall_compactacao.html`, `marshall_compaction_en.html`). Na interface, um seletor de **protocolo**:
+Um único app em vez de três (`3dpave_app.html`, `marshall_compactacao.html`, `marshall_compaction_en.html`). Na interface, um seletor de **protocolo**:
 
 | Protocolo | O que simula | Saída principal |
 |---|---|---|
@@ -34,7 +34,7 @@ Os protocolos compartilham as formas, a composição, o DEM, a pintura do mastiq
 Visto na `marshall_compactacao.html`, modo "só agregados".
 
 **Causas no código atual:**
-- **Forma de colisão ≠ forma desenhada.** A física usa até 10 esferas inscritas, com 96% de cobertura do interior (`marshall_digital_app.html:459-466`). A tela mostra a casca convexa. Cantos e arestas ficam sem esfera, e há "buracos" entre as esferas de pedras grandes e chatas onde grãos pequenos entram inteiros.
+- **Forma de colisão ≠ forma desenhada.** A física usa até 10 esferas inscritas, com 96% de cobertura do interior (`3dpave_app.html:459-466`). A tela mostra a casca convexa. Cantos e arestas ficam sem esfera, e há "buracos" entre as esferas de pedras grandes e chatas onde grãos pequenos entram inteiros.
 - **Folga fixa.** O `coat` de 0,25 mm não cresce com a partícula.
 - **Contato mole.** kn = 1 N/mm para todos, contra forças de 5 a 155 N nas placas.
 - **Fechamento forçado** após 1,5 s, e colocação inicial que desiste depois de 200 tentativas (P4).
@@ -77,7 +77,7 @@ Ver seção 3.
 
 **Proposta:**
 - Fontes separadas em `src/`, montadas num HTML único por um script de build. Isso mantém a regra de arquivo único do artefato e o worker por Blob.
-- Mesmo uso pela versão desktop (`marshall_simulator.py`) e pelo harness `stress/`, que passa a importar os módulos direto, sem extrair o worker do HTML.
+- Mesmo uso pela versão desktop (`3dpave.py`) e pelo harness `stress/`, que passa a importar os módulos direto, sem extrair o worker do HTML.
 
 ```
 src/
@@ -93,7 +93,7 @@ src/
   pintura.js        mastique, vazios do esqueleto, bolhas (P1a, P2, P3)
   analise.js        perfis radial e vertical, quadrantes, KPIs, curvas de compactação
   ui/               formulário, 3D, TC, animação, exportação, i18n
-build.mjs           concatena em marshall_digital_app.html
+build.mjs           concatena em 3dpave_app.html
 ```
 
 **Desempenho:**

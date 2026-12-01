@@ -1,10 +1,10 @@
-# Marshall Simulator: corpos de prova asfálticos virtuais por DEM
+# 3dpave: corpos de prova asfálticos virtuais por DEM
 
 **Autor:** Sergio Callai · © 2026 · documento vivo, atualizado a cada mudança do projeto (ver o histórico no fim).
 
 ## Resumo
 
-O Marshall Simulator gera corpos de prova (CPs) virtuais de misturas asfálticas em 3D a partir da composição: curva granulométrica, teor e grau de betume, temperatura e protocolo de compactação. Ele segue o método de Wan et al. (2024) [W], com agregados ≥ 2 mm como corpos rígidos, mastique pintado em voxels e bolhas de ar semeadas no mastique, e acrescenta dois protocolos de laboratório: o **Marshall** (75 golpes por face) e o **giratório** (SGC). A física roda em JavaScript, no navegador, e num núcleo em C com OpenMP, no servidor, com o mesmo resultado. Um harness de estresse com KPIs (K1–K33, V1–V7) verifica cada versão, e o AVC previsto é calibrado contra dados de laboratório (Albayati 2024).
+O 3dpave gera corpos de prova (CPs) virtuais de misturas asfálticas em 3D a partir da composição: curva granulométrica, teor e grau de betume, temperatura e protocolo de compactação. Ele segue o método de Wan et al. (2024) [W], com agregados ≥ 2 mm como corpos rígidos, mastique pintado em voxels e bolhas de ar semeadas no mastique, e acrescenta dois protocolos de laboratório: o **Marshall** (75 golpes por face) e o **giratório** (SGC). A física roda em JavaScript, no navegador, e num núcleo em C com OpenMP, no servidor, com o mesmo resultado. Um harness de estresse com KPIs (K1–K33, V1–V7) verifica cada versão, e o AVC previsto é calibrado contra dados de laboratório (Albayati 2024).
 
 ## 1. Problema
 
@@ -19,12 +19,12 @@ O desafio é a plausibilidade: o CP virtual precisa fechar volume e massa, não 
 
 | Parte | O quê |
 |---|---|
-| `marshall_digital_app.html` | App único (PT/EN), gerado por `node build.mjs` a partir de `src/`. Roda offline, exceto o three.js (CDN) |
+| `3dpave_app.html` | App único (PT/EN), gerado por `node build.mjs` a partir de `src/`. Roda offline, exceto o three.js (CDN) |
 | `src/worker/` | Física e geometria: formas, DEM, protocolos, voxels, pipeline |
 | `src/ui/` | Formulário, painel, cena 3D, animação, exportação STL |
 | `native/mdsim.c` | Núcleo DEM em C com OpenMP (`mdsim in.bin out.bin [núcleos]`) |
 | `stress/` | Harness: extrai o worker, roda casos em Node, calcula KPIs, grades, golden e validação |
-| `pacote/` | Pacote Python (pywebview) para colegas: `marshall-simulator` |
+| `pacote/` | Pacote Python (pywebview) para colegas: `3dpave` |
 | `Aggregate types/` | Pipeline de formas reais (tomografia F001 + STL F004 → biblioteca de formas) |
 | `Granulometrric curves/` | Biblioteca de faixas granulométricas (DNIT, AASHTO, TL Asphalt-StB) |
 
@@ -145,7 +145,7 @@ node stress/run.mjs stress/grids/smoke.json --jobs 6
 ```
 Grades longas rodam no servidor (ver `stress/README.md` e `docs/plans/BRIEFING_chat_unificado.md`), sempre com Node 24.11.1.
 
-**Distribuição (versão alfa 1.1.0a1):** `pacote/` é um mini app Python que abre o simulador numa janela própria (pywebview; WebView2 no Windows), com o three.js r128 (MIT) embutido para funcionar sem internet. `python pacote/build_pacote.py --exe` gera o wheel, o `MarshallSimulator.exe` (PyInstaller, Windows, sem Python) e o zip para os colegas. Desde a F10, a física do Marshall e do giratório roda no núcleo em C dentro do app: o mini app serve a página e o `mdsim` num servidor local, o worker manda a compactação para ele e mostra o progresso; sem o `mdsim`, a mesma simulação roda em JavaScript. No mesmo Marshall de 1200 g, o C levou 26 min (16 threads) e o JavaScript 76 min. O [W] continua em JavaScript até o C passar no golden (M14). O app abre parado; uma simulação nova cancela a anterior.
+**Distribuição (versão alfa 1.1.0a1):** `pacote/` é um mini app Python que abre o simulador numa janela própria (pywebview; WebView2 no Windows), com o three.js r128 (MIT) embutido para funcionar sem internet. `python pacote/build_pacote.py --exe` gera o wheel, o `3dpave.exe` (PyInstaller, Windows, sem Python) e o zip para os colegas. Desde a F10, a física do Marshall e do giratório roda no núcleo em C dentro do app: o mini app serve a página e o `mdsim` num servidor local, o worker manda a compactação para ele e mostra o progresso; sem o `mdsim`, a mesma simulação roda em JavaScript. No mesmo Marshall de 1200 g, o C levou 26 min (16 threads) e o JavaScript 76 min. O [W] continua em JavaScript até o C passar no golden (M14). O app abre parado; uma simulação nova cancela a anterior.
 
 ## Histórico
 

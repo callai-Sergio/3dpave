@@ -1,4 +1,4 @@
-# Pipeline: agregados reais → modelo de forma do Marshall digital
+# Pipeline: agregados reais → modelo de forma do 3dpave
 
 Hoje o gerador de formas (`md_core._forma` e o app HTML) usa parâmetros de artigo: Weibull do AR, `h` e
 `angulosidade`, de [A] Tabela 3 e [W] Tabela 2. Este pipeline mede formas reais e devolve esses mesmos

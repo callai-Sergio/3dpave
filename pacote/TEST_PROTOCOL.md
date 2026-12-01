@@ -1,4 +1,4 @@
-# Marshall Simulator: test protocol for colleagues
+# 3dpave: test protocol for colleagues
 
 Version 2 (2026-11-10: the 250 g specimen was removed from the app) · for app 1.1.0a2 · questions to Sergio Callai
 
@@ -18,7 +18,7 @@ Record everything in the tables of §10, in your own copy of this file (`TEST_PR
 
 ## 0. Before you start (5 min)
 
-1. Unzip `MarshallSimulator_<version>.zip` into a new folder. Do not mix it with an older version.
+1. Unzip `3dpave_<version>.zip` into a new folder. Do not mix it with an older version.
 2. Fill in table §10.Tester: your tester ID (given by Sergio, e.g. T03), name, date, PC (CPU, number of cores, RAM), Windows version, how you run the app (EXE or Python/wheel), and the zip file name.
 3. Start the app. Switch the language to **EN** (top right) if you prefer English. Keep the same language for the whole round and note it in §10.Tester.
 4. Close heavy programs while you run tests and note in §10.Tester if the PC was busy (time measurements depend on it).

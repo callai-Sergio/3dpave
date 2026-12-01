@@ -1,6 +1,6 @@
-# Stress harness for Marshall Digital
+# Stress harness for 3dpave
 
-Runs the simulation engine of `../marshall_digital_app.html` headless in Node (v20+, no npm packages) and scores each run against the KPIs of `../Marshall_digital_stress_test.md`.
+Runs the simulation engine of `../3dpave_app.html` headless in Node (v20+, no npm packages) and scores each run against the KPIs of `../docs/specs/3dpave_stress_test.md`.
 
 `engine.mjs` loads the worker straight from `../src/worker` (`workerSource()` in `../build.mjs`) and passes a `__probe` object that the worker calls at fixed hooks (stage timer, sim handle, end of phases, settled state). The page helpers (`composicao`, `viscMastic`, the gradation library…) are still read from the built HTML, so **run `node build.mjs` before the harness**. Set `MD_VERBOSE=1` to print the worker progress lines.
 

@@ -4,7 +4,7 @@ rem Rode com dois cliques ou no terminal, a partir de qualquer pasta. Precisa de
 cd /d "%~dp0\.."
 python pacote\gerar_exe.py || goto erro
 echo.
-echo Pronto. Arquivos em pacote\dist (MarshallSimulator.exe e a wheel) e o zip pacote\MarshallSimulator_*.zip.
+echo Pronto. Arquivos em pacote\dist (3dpave.exe e a wheel) e o zip pacote\3dpave_*.zip.
 pause
 exit /b 0
 :erro

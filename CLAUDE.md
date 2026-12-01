@@ -1,6 +1,6 @@
-# Marshall Digital (3dpave)
+# 3dpave
 
-Simulador DEM de compactação de CPs asfálticos ([W], Marshall, giratório). App em `src/` → `node build.mjs` → `marshall_digital_app.html`; núcleo em C em `native/mdsim.c`; harness em `stress/`; pacote Windows em `pacote/` (gerado no PC do usuário, não no vid1).
+Simulador DEM de compactação de CPs asfálticos ([W], Marshall, giratório). App em `src/` → `node build.mjs` → `3dpave_app.html`; núcleo em C em `native/mdsim.c`; harness em `stress/`; pacote Windows em `pacote/` (gerado no PC do usuário, não no vid1).
 
 ## Onde está o estado
 - `docs/README.md`: índice da documentação (specs, plans, historic).

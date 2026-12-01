@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "marshall-simulator"
+name = "3dpave"
 version = "1.1.0a2"
 description = "Corpo de prova Marshall virtual pelo método de Wan et al. (2024) / Virtual Marshall specimen after Wan et al. (2024)"
 readme = "README.md"
@@ -11,10 +11,10 @@ requires-python = ">=3.9"
 dependencies = ["pywebview>=5"]
 
 [project.scripts]
-marshall-simulator = "marshall_simulator.app:main"
+3dpave = "pave3d.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-marshall_simulator = ["web/*.html", "web/*.js", "web/*.txt", "web/exemplos/*", "bin/*"]
+pave3d = ["web/*.html", "web/*.js", "web/*.txt", "web/exemplos/*", "bin/*"]

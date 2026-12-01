@@ -12,7 +12,7 @@ Plano para ser executado em outro chat, por outro modelo. Ele se basta sozinho: 
 3. `melhorias/RESUMO_E_PROXIMOS_PASSOS.md`, que traz o estado verificado em 2026-11-10.
 
 **O projeto.** É um simulador DEM (elementos discretos) que compacta corpos de prova (CPs) de mistura asfáltica em três protocolos: [W] (pistões, sem gravidade), Marshall (golpes do soquete) e giratório (SGC).
-- O app fica em `src/`. O comando `node build.mjs` gera `marshall_digital_app.html`.
+- O app fica em `src/`. O comando `node build.mjs` gera `3dpave_app.html`.
 - O núcleo de física em C fica em `native/mdsim.c`.
 - O harness de testes fica em `stress/`.
 - O pacote Windows (EXE com o `mdsim` compilado, que calcula **no próprio PC**, sem servidor) fica em `pacote/` e só é gerado no PC do usuário.
@@ -92,6 +92,7 @@ Testes do bloco: `node build.mjs`, golden com `--determinism` e as provas do `cr
 | 3.3 | O AVC passa a usar o volume **sem** as reentrâncias, como no ensaio. Mostrar no painel também a textura (cm³ ou mm de profundidade média) | o painel separa "AVC" de "reentrâncias da superfície" |
 | 3.4 | Desenhar a lateral e as faces pela superfície dos voxels (agregado aparente e mastique), em vez da pele lisa. Na superfície, as reentrâncias não são desenhadas como bolhas vermelhas; as bolhas (`C_BUB`) só ficam dentro do CP | a vista externa lembra a foto; nenhuma bolha vermelha na superfície | **Feito 2026-11-12** (película de 1,5 mm transparente; ver HANDOFF) |
 | 3.5 | Recalibrar com a calibração reduzida, porque a mudança do AVC desloca os resultados | Marshall com MAE ≤ 0,5 pp; o golden ganha nova referência **só com o OK do usuário** |
+| 3.6 | **Superfície real:** a casca externa sai dos voxels (surface nets em `meshS`, todo o CP menos as reentrâncias) no lugar do cilindro liso com imagem e das tampas. Poros da superfície viram cavidades com relevo e sombra, sem preto; cor por vértice com a regra da película de 1,5 mm. Só desenho e STL (`_superficie.stl` no zip): fases e estatísticas não mudam, e os vazios da superfície continuam fora do AVC | fases e estatísticas iguais byte a byte nos 6 exemplos; golden igual; casca fechada | **Feito 2026-12-01, sem commit** (ver HANDOFF) |
 
 Antes de escrever o código da 3.2 e da 3.3, apresente ao usuário a definição da casca e de como ela é medida, e espere o OK. A física muda aqui.
 

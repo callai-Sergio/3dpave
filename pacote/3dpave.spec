@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('src/marshall_simulator/web', 'marshall_simulator/web'), ('src/marshall_simulator/bin', 'marshall_simulator/bin')]
+datas = [('src/pave3d/web', 'pave3d/web'), ('src/pave3d/bin', 'pave3d/bin')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('webview')
@@ -29,7 +29,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='MarshallSimulator',
+    name='3dpave',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

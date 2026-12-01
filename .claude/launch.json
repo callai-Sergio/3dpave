@@ -17,7 +17,7 @@
     {
       "name": "pacote-web",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8771", "--bind", "127.0.0.1", "--directory", "pacote/src/marshall_simulator/web"],
+      "runtimeArgs": ["-m", "http.server", "8771", "--bind", "127.0.0.1", "--directory", "pacote/src/pave3d/web"],
       "port": 8771
     },
     {

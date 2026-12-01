@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pipeline de agregados reais -> modelo de forma do Marshall digital.
+"""Pipeline de agregados reais -> modelo de forma do 3dpave.
 
     00_bruto  --stl/ct-->  01_limpo  --descritores-->  02_descritores  --ajuste/biblioteca-->  03_modelo
 

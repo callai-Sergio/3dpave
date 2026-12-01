@@ -1,6 +1,6 @@
-# Fontes do app unificado (Marshall Simulator)
+# Fontes do app unificado (3dpave)
 
-O app continua sendo **um único HTML** (`marshall_digital_app.html`), porque o artefato exige um arquivo só, com o worker num `<script type="text/x-worker">`. As fontes ficam aqui, separadas, e o `build.mjs` junta tudo:
+O app continua sendo **um único HTML** (`3dpave_app.html`), porque o artefato exige um arquivo só, com o worker num `<script type="text/x-worker">`. As fontes ficam aqui, separadas, e o `build.mjs` junta tudo:
 
 ```bash
 node build.mjs
