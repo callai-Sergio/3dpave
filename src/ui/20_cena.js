@@ -34,6 +34,13 @@ function controls(cv){
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();cam.r=Math.min(1200,Math.max(20,cam.r*Math.exp(e.deltaY*0.0012)));dirty=true;},{passive:false});
 }
+// imagem da vista 3D para o relatório: o CP compactado (sai da animação e volta), com o corte e as opções da tela;
+// desenha e lê no mesmo passo, sem preserveDrawingBuffer
+function fotoCena(){
+  if(!renderer||!result)return null;const anim=viewMode==='a'&&!!mold;if(anim)setViewMode('c');
+  updateCam();renderer.render(scene,camera);const url=renderer.domElement.toDataURL('image/png');
+  if(anim)setViewMode('a');return url;
+}
 function lin(rgb){return new THREE.Color(rgb[0]/255,rgb[1]/255,rgb[2]/255).convertSRGBToLinear();}
 function particleRGB(i){return colorMode==='s'?stonePal()[toneOf(i)]:fracColor(result.fr[i]);}
 function disposeScene(){
@@ -122,8 +129,8 @@ function buildAvcCurve(r,A){
   let lo=r.st.AVC,hi=r.st.AVC;for(let j=s1;j<nf;j++){lo=Math.min(lo,V[j]);hi=Math.max(hi,V[j]);}
   return {X,V,s1,xmax:xp,ymin:Math.max(0,Math.floor(lo-0.5)),ymax:Math.ceil(hi+0.5),proto:C.proto,nb,final:r.st.AVC};
 }
-function drawAvcCurve(f){
-  const el=$('avcplot'),a=aCurve;if(!a||el.hidden)return;
+function drawAvcCurve(f,alvo){
+  const el=alvo||$('avcplot'),a=aCurve;if(!a||(!alvo&&el.hidden))return;
   const A=result.mar.anim,last=A.nf-1,k=Math.floor(f),k1=Math.min(k+1,last),u=k1>k?f-k:0;
   const W=320,Hh=150,ml=30,mr=10,mt=18,mb=24,X=x=>ml+x/a.xmax*(W-ml-mr),Y=y=>mt+(1-(Math.min(a.ymax,Math.max(a.ymin,y))-a.ymin)/(a.ymax-a.ymin))*(Hh-mt-mb);
   const mono='font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace"';let g='';

@@ -20,13 +20,13 @@ function restoreForm(f){
   syncForm();onInputs();
 }
 async function gunzip(buf){return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
-async function abrirMdres(gzbuf){
+async function abrirMdres(gzbuf,origem){
   let buf,h,jl;
   try{buf=await gunzip(gzbuf);jl=new DataView(buf).getUint32(0,true);h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,jl)));}
   catch(e){throw new Error('o arquivo não é um resultado do 3dpave');}
   if(h.formato!==1&&h.formato!==2)throw new Error(`o arquivo é de um formato mais novo (v${h.formato}); atualize o app`);
   if(((h.form||{}).vals||{})['f-size']==='p')throw new Error('o arquivo é de um CP rápido de 250 g, que o app não calcula mais');
-  restoreForm(h.form);
+  restoreForm(h.form);marcarOrigem(h,origem);
   generate({replay:expandirQuadros(new Uint8Array(buf.slice(4+jl))).buffer,na:h.na});
 }
 function setSalvar(off){$('b-save').disabled=!!off||!(result&&result.rawOut&&!running);}
@@ -47,7 +47,7 @@ $('b-save').addEventListener('click',()=>{salvarMdres().catch(e=>{$('exp-note').
 $('b-open').addEventListener('click',()=>{if(!running&&typeof DecompressionStream!=='undefined')$('f-open').click();});
 $('f-open').addEventListener('change',async()=>{
   const f=$('f-open').files[0];$('f-open').value='';if(!f||running)return;
-  try{$('overlay').hidden=false;$('errbox').textContent='';$('ptext').textContent='Abrindo o resultado…';await abrirMdres(await f.arrayBuffer());}
+  try{$('overlay').hidden=false;$('errbox').textContent='';$('ptext').textContent='Abrindo o resultado…';await abrirMdres(await f.arrayBuffer(),{arquivo:f.name});}
   catch(err){showError('Não consegui abrir o resultado: '+(err&&err.message||err));}
 });
 
@@ -57,13 +57,26 @@ function exNota(){
   const e=EXEMPLOS[$('ex-sel').selectedIndex];
   $('n-ex').textContent=e?`${e.nota} · calculado em ${fmt(e.tDem,0)} s no servidor (${e.threads} threads) · AVC ${fmt(e.avc,2)}% · ${fmt(e.na,0)} partículas`:'';
 }
+// o que está carregado (exemplo, arquivo ou cálculo feito agora): a caixa de exemplos descreve isso, e o relatório também
+let ORIGEM=null;
+function descrMdres(h){
+  const p=[];if(h.nota)p.push(h.nota);if(h.tDem)p.push(`calculado em ${fmt(h.tDem,0)} s${h.threads?` (${h.threads} threads)`:''}`);
+  if(h.avc!=null)p.push(`AVC ${fmt(h.avc,2)}%`);if(h.na)p.push(`${fmt(h.na,0)} partículas`);if(h.criado)p.push(new Date(h.criado).toLocaleDateString('pt-BR'));
+  return p.join(' · ');
+}
+function marcarOrigem(h,o){
+  ORIGEM=o?Object.assign({h},o):{novo:true};
+  if(o&&o.exemplo!=null&&o.exemplo>=0){$('ex-sel').selectedIndex=o.exemplo;exNota();return;}
+  $('ex-sel').selectedIndex=-1;
+  $('n-ex').textContent=o&&o.arquivo?`Resultado aberto: ${o.arquivo} · ${h.nome?h.nome+' · ':''}${descrMdres(h)}`:'';
+}
 async function abrirExemplo(){
   const e=EXEMPLOS[$('ex-sel').selectedIndex];if(!e||running)return;
   $('b-ex').disabled=true;
   try{
     $('overlay').hidden=false;$('errbox').textContent='';$('ptext').textContent='Carregando o exemplo…';
     const r=await fetch(`exemplos/${e.arquivo}`);if(!r.ok)throw new Error('HTTP '+r.status);
-    await abrirMdres(await r.arrayBuffer());
+    await abrirMdres(await r.arrayBuffer(),{exemplo:$('ex-sel').selectedIndex});
   }catch(err){showError('Não consegui abrir o exemplo: '+(err&&err.message||err));}
   finally{$('b-ex').disabled=false;}
 }

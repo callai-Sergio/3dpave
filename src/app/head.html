@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>3dpave</title>
+<title>3dpave – Virtual Marshall</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +28,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 .wrap{max-width:1380px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 header h1{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
 header h1 span{color:var(--accent)}
+header .spec .nome{color:var(--fg);font-weight:600}
 .spec{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:6px}
 .num,.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
@@ -136,8 +137,8 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
 
 <div class="wrap">
   <header>
-    <h1>Corpo de Prova <span id="h-nome">C-12,5</span><span class="lang" role="group" aria-label="Idioma / Language"><button type="button" class="btn icon" data-lang="pt">PT</button><button type="button" class="btn icon" data-lang="en">EN</button></span></h1>
-    <div class="spec" id="h-spec">DNIT 031/2024-ES · Faixa C-12,5 · calcário · Wan et al. (2024)</div>
+    <h1>3dpave <span>– Virtual Marshall</span><span class="lang" role="group" aria-label="Idioma / Language"><button type="button" class="btn icon" data-lang="pt">PT</button><button type="button" class="btn icon" data-lang="en">EN</button></span></h1>
+    <div class="spec"><b class="nome" id="h-nome">C-12,5</b> · <span id="h-spec">DNIT 031/2024-ES · Faixa C-12,5 · calcário · Wan et al. (2024)</span></div>
   </header>
 
   <div class="grid">
@@ -329,6 +330,7 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
       </section>
       <section class="card"><h2>Exportar</h2>
         <div class="row">
+          <button type="button" class="btn" id="b-rel" disabled>Baixar relatório (.html)</button>
           <button type="button" class="btn" id="b-save" disabled>Salvar resultado (.mdres.gz)</button>
           <button type="button" class="btn" id="b-zip" disabled>Baixar STL (.zip)</button>
           <button type="button" class="btn" id="b-stla" disabled>STL ASCII dos agregados</button>
