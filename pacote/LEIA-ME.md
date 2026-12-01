@@ -2,7 +2,7 @@
 
 Corpo de prova asfáltico virtual: agregados reais, compactação [W], Marshall ou giratória, mastique, vazios e bolhas, com exportação em STL.
 
-© 2026 Sergio Callai. Versão alfa, para teste entre colegas; não distribuir.
+© 2026 Sergio Callai. Versão alfa, em teste.
 
 ## Como abrir
 
