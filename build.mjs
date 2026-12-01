@@ -1,5 +1,5 @@
 // Monta o app num HTML único a partir de src/ (o artefato exige um arquivo só, com o worker num <script type="text/x-worker">).
-// Uso: node build.mjs  →  marshall_digital_app.html
+// Uso: node build.mjs  →  3dpave_app.html
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,7 @@ export function workerSource() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = path.join(ROOT, 'marshall_digital_app.html');
+  const out = path.join(ROOT, '3dpave_app.html');
   fs.writeFileSync(out, build());
-  console.log(`marshall_digital_app.html: ${(fs.statSync(out).size / 1024).toFixed(0)} kB de ${ORDER.length} partes`);
+  console.log(`3dpave_app.html: ${(fs.statSync(out).size / 1024).toFixed(0)} kB de ${ORDER.length} partes`);
 }

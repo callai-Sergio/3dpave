@@ -1,6 +1,6 @@
-"""Janela do Marshall Simulator.
+"""Janela do 3dpave.
 
-Abre a interface (web/marshall_digital_app.html) numa janela própria com o pywebview (WebView2 no Windows).
+Abre a interface (web/3dpave_app.html) numa janela própria com o pywebview (WebView2 no Windows).
 Um servidor local serve a página e o núcleo em C (bin/mdsim): no Marshall e no giratório, a física da compactação
 roda compilada, com todos os núcleos; formas, mastique e bolhas continuam na página. Sem o mdsim para este
 sistema, a física roda em JavaScript na página.
@@ -23,8 +23,8 @@ from urllib.parse import parse_qs, urlparse
 AQUI = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(AQUI, 'web')
 MDSIM = os.path.join(AQUI, 'bin', 'mdsim.exe' if os.name == 'nt' else 'mdsim')
-HTML = 'marshall_digital_app.html'
-TITULO = 'Marshall Simulator'
+HTML = '3dpave_app.html'
+TITULO = '3dpave'
 DADOS = os.environ.get('MARSHALL_SIM_DIR') or os.path.join(os.path.expanduser('~'), '.marshall_simulator')
 CURVAS = os.path.join(DADOS, 'minhas_curvas.json')
 # Threads do mdsim: variável MD_THREADS manda; sem ela, ~60 % dos processadores lógicos. Em CPUs híbridas (ex.: i7-1370P, 20 lógicos

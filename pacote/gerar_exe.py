@@ -1,11 +1,11 @@
-"""Gera o MarshallSimulator.exe (e a wheel e o zip para os colegas) no PC, com um comando só:
+"""Gera o 3dpave.exe (e a wheel e o zip para os colegas) no PC, com um comando só:
 
     python pacote/gerar_exe.py
 
 Faz, nesta ordem: confere Git, Git LFS e Python; atualiza o repositório (git pull e git lfs pull, para trazer os exemplos);
 instala as ferramentas (build, pyinstaller, pywebview); roda o build_pacote.py --exe.
 Opções: --sem-git não atualiza o repositório; --so-verificar só confere os pré-requisitos e os exemplos.
-Resultado: pacote/dist/MarshallSimulator.exe, a wheel em pacote/dist e o zip pacote/MarshallSimulator_<versão>.zip."""
+Resultado: pacote/dist/3dpave.exe, a wheel em pacote/dist e o zip pacote/3dpave_<versão>.zip."""
 import glob
 import os
 import shutil
@@ -60,10 +60,10 @@ def main():
         return
     rodar(sys.executable, '-m', 'pip', 'install', '--quiet', '--upgrade', 'build', 'pyinstaller', 'pywebview')
     rodar(sys.executable, os.path.join(AQUI, 'build_pacote.py'), '--exe')
-    exe = os.path.join(AQUI, 'dist', 'MarshallSimulator.exe')
+    exe = os.path.join(AQUI, 'dist', '3dpave.exe')
     print('\nPronto.')
     print('EXE:', exe if os.path.exists(exe) else '(não gerado: veja as mensagens acima)')
-    print('Zip para os colegas:', ', '.join(glob.glob(os.path.join(AQUI, 'MarshallSimulator_*.zip'))) or '(não gerado)')
+    print('Zip para os colegas:', ', '.join(glob.glob(os.path.join(AQUI, '3dpave_*.zip'))) or '(não gerado)')
 
 
 if __name__ == '__main__':

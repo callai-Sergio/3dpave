@@ -1,9 +1,9 @@
-# Briefing: Marshall Digital, app unificado de compactação (2026-10-29)
+# Briefing: 3dpave, app unificado de compactação (2026-10-29)
 
 Cole este arquivo no início do novo chat. Pasta: `H:\data\callai\workspace\3dpave`.
 
 ## 1. O que é o projeto
-Simulador DEM de corpo de prova asfáltico em um app HTML único (`marshall_digital_app.html`). Tem três protocolos:
+Simulador DEM de corpo de prova asfáltico em um app HTML único (`3dpave_app.html`). Tem três protocolos:
 - **[W]**: pistões, sem gravidade;
 - **Marshall**: 75 golpes por face;
 - **Giratório**: molde inclinado em precessão.
@@ -43,7 +43,7 @@ Cada um roda em dois modos de AVC: **travado** (mede o esforço de ajuste) e **l
 | `stress/run.mjs` + `stress/grids/*.json` | Grades de casos (`--jobs 8 --timeout 10800 --mem 8192`). |
 | `stress/server/deploy_native.sh` | Envia para o vid1 e compila lá (usa as chaves ssh do Windows). |
 | `docs/plans/plano_app_unificado_compactacao.md` | Plano mestre: §6 fases F0–F7; §8 avaliação dos KPIs; **§9 desatualizada**. |
-| `docs/plans/plano_melhorias_marshall_digital.md` | Plano de KPIs do usuário (P1–P7, K1–K32). |
+| `docs/plans/plano_melhorias_3dpave.md` | Plano de KPIs do usuário (P1–P7, K1–K32). |
 | `archive/legacy_2026-10-28/` | Versão anterior à unificação. |
 
 Rodar no servidor:

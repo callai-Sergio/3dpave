@@ -1,4 +1,4 @@
-# Marshall Simulator
+# 3dpave
 
 Corpo de prova Marshall virtual pelo método de Wan et al. (2024), *Algorithms to create realistic virtual asphalt mixtures*, Computers and Structures 298, 107391, com compactação Marshall e giratória por DEM. Interface em português ou inglês.
 
@@ -6,21 +6,21 @@ Corpo de prova Marshall virtual pelo método de Wan et al. (2024), *Algorithms t
 
 ## Instalação
 
-**Windows, sem Python:** abra `MarshallSimulator.exe`. Na primeira vez o Windows pode avisar que o programa não é assinado: clique em "Mais informações" e "Executar assim mesmo".
+**Windows, sem Python:** abra `3dpave.exe`. Na primeira vez o Windows pode avisar que o programa não é assinado: clique em "Mais informações" e "Executar assim mesmo".
 
 **Com Python 3.9 ou mais novo (Windows, Linux, macOS):**
 
 ```
-pip install marshall_simulator-1.1.0a2-py3-none-any.whl
+pip install 3dpave-1.1.0a2-py3-none-any.whl
 ```
 
 ## Uso
 
 ```
-marshall-simulator
+3dpave
 ```
 
-ou `python -m marshall_simulator`. O programa abre numa janela própria. No Windows, essa janela usa o WebView2, que já vem no Windows 10 e 11.
+ou `python -m pave3d`. O programa abre numa janela própria. No Windows, essa janela usa o WebView2, que já vem no Windows 10 e 11.
 
 - Funciona sem internet: o three.js (a biblioteca 3D) vem junto. Sem internet, as fontes da interface viram as do sistema.
 - As curvas criadas em "Adicionar curva" ficam em `~/.marshall_simulator/minhas_curvas.json`. A pasta muda com a variável `MARSHALL_SIM_DIR`.

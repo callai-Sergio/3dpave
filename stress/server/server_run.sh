@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a stress grid on the server (Linux), in the background, surviving ssh logout.
-# Run from the deploy folder (the one holding marshall_digital_app.html and stress/):
+# Run from the deploy folder (the one holding 3dpave_app.html and stress/):
 #   bash stress/server/server_run.sh                          # screening, all cores but one
 #   bash stress/server/server_run.sh stress/grids/sweep_S1_avc.json --jobs 16
 # Afterwards the report and the effects analysis are written next to the results.

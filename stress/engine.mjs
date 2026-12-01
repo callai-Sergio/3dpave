@@ -1,4 +1,4 @@
-// Loads the Marshall Digital engine straight from marshall_digital_app.html and runs it in Node.
+// Loads the 3dpave engine straight from 3dpave_app.html and runs it in Node.
 // The app file is never modified: instrumentation is spliced into the worker source at load time,
 // and every splice must match exactly once, so a change in the app breaks loudly here instead of silently.
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { workerSource } from '../build.mjs';
 import { makeNativeCompactar } from './native.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const APP_HTML = path.resolve(HERE, '..', 'marshall_digital_app.html');
+export const APP_HTML = path.resolve(HERE, '..', '3dpave_app.html');
 
 // ---------- source extraction ----------
 function extractWorker(html) {

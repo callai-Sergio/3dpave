@@ -1,11 +1,11 @@
-# Marshall Digital: especificação do app (método de Wan et al., 2024)
+# 3dpave: especificação do app (método de Wan et al., 2024)
 
 > **Como usar este documento:** cole-o inteiro numa conversa nova com o Claude e peça:
 > *"Crie um artefato HTML seguindo exatamente esta especificação."*
 > Ele descreve tudo o que o app precisa fazer, com os números, as fórmulas e os algoritmos.
 > A única dependência externa é a biblioteca de faixas granulométricas da pasta `Granulometrric curves` (seção 3.1), que deve ser embutida no HTML.
 >
-> Implementação de referência: `marshall_digital_app.html` (mesma pasta).
+> Implementação de referência: `3dpave_app.html` (mesma pasta).
 
 ---
 
@@ -487,7 +487,7 @@ A pasta `Aggregate types` vai fornecer formas reais (ver `fontes.csv`):
 
 Quando os descritores (`02_descritores`) e o modelo (`03_modelo`) estiverem prontos, a biblioteca de formas da seção 5 deve ser trocada por elas, mantendo a mesma interface: vértices, faces, planos, volume, inércia e esferas por forma, mais WSc/WSh de Min Feret e AR por classe.
 
-## Apêndice D. Curvas do usuário e versão desktop (Marshall Simulator)
+## Apêndice D. Curvas do usuário e versão desktop (3dpave)
 
 **Adicionar curva:**
 - "+ Adicionar curva" abre uma caixa para colar ou importar a curva (CSV/TXT), com uma peneira por linha.
@@ -498,7 +498,7 @@ Quando os descritores (`02_descritores`) e o modelo (`03_modelo`) estiverem pron
 - As curvas aparecem no grupo "Minhas curvas" e podem ser excluídas, com confirmação em dois cliques.
 - Ficam salvas em `minhas_curvas.json` (desktop) ou no navegador (artefato).
 
-**Versão desktop:** `python marshall_simulator.py`. Com `pip install pywebview`, a mesma página abre numa janela própria chamada "Marshall Simulator". O motor é o mesmo, o STL `.zip` é salvo pelo diálogo do sistema e as curvas vão para o arquivo. Sem o pywebview, o programa serve a pasta em 127.0.0.1 e abre o navegador padrão. Precisa de internet só para carregar o three.js.
+**Versão desktop:** `python 3dpave.py`. Com `pip install pywebview`, a mesma página abre numa janela própria chamada "3dpave". O motor é o mesmo, o STL `.zip` é salvo pelo diálogo do sistema e as curvas vão para o arquivo. Sem o pywebview, o programa serve a pasta em 127.0.0.1 e abre o navegador padrão. Precisa de internet só para carregar o three.js.
 
 ## Apêndice E. Idioma e misturas alemãs AC/PA
 

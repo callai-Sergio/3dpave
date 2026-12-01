@@ -1,4 +1,4 @@
-# Marshall Simulator 1.1.0 alfa
+# 3dpave 1.1.0 alfa
 
 Corpo de prova asfáltico virtual: agregados reais, compactação [W], Marshall ou giratória, mastique, vazios e bolhas, com exportação em STL.
 
@@ -6,8 +6,8 @@ Corpo de prova asfáltico virtual: agregados reais, compactação [W], Marshall 
 
 ## Como abrir
 
-- **Windows:** dê dois cliques em `MarshallSimulator.exe`. Se o Windows avisar que o programa não é assinado, clique em "Mais informações" e "Executar assim mesmo".
-- **Outros sistemas, com Python 3.9+:** `pip install marshall_simulator-1.1.0a2-py3-none-any.whl` e depois `marshall-simulator`.
+- **Windows:** dê dois cliques em `3dpave.exe`. Se o Windows avisar que o programa não é assinado, clique em "Mais informações" e "Executar assim mesmo".
+- **Outros sistemas, com Python 3.9+:** `pip install 3dpave-1.1.0a2-py3-none-any.whl` e depois `3dpave`.
 
 Funciona sem internet. A Ajuda e as Referências estão na própria tela.
 

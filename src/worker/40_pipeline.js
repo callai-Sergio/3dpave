@@ -192,6 +192,8 @@ function runAll(cfg){
   // 1,5 vez). Aí não há superfície que separe fora e dentro: o AVC fica o geométrico e nada é marcado como externo
   let cE=0;for(let id=0;id<nvox;id++)if(phase[id]===5)cE++;
   const nExtInf=externo(Infinity,false),aberta=cE>0&&nExtInf>1.5*cE,VtexCasca=cE*vv;
+  // reentrâncias da superfície para o desenho (casca externa); guardadas antes de a mistura aberta as devolver aos vazios
+  const ext=new Uint8Array(nvox);for(let id=0;id<nvox;id++)if(phase[id]===5)ext[id]=1;
   if(aberta)for(let id=0;id<nvox;id++)if(phase[id]===5)phase[id]=2;
   const cnt=[0,0,0,0,0,0];for(let id=0;id<nvox;id++)cnt[phase[id]]++;
   const Asup=2*Math.PI*R*(H+R)/100;   // lateral + duas faces, cm²
@@ -222,14 +224,21 @@ function runAll(cfg){
 
   progress('bolhas',0.97,'Malhando os vazios',true);
   let step=Math.max(1,Math.round(0.5/h)),mE;
-  for(;;){mE=surfaceMesh(phase,nx,ny,nz,h,R,[2],step);if(mE.idx.length/3<=250000||step>4)break;step++;}
+  // na mistura aberta as reentrâncias contam como vazio (AVC geométrico), mas na tela são a textura da casca, não vazio vermelho
+  for(;;){mE=surfaceMesh(phase,nx,ny,nz,h,R,[2],step,aberta?ext:null);if(mE.idx.length/3<=250000||step>4)break;step++;}
+  // casca externa (só desenho e STL; não mexe em phase nem nas estatísticas): todo o CP menos as reentrâncias da superfície,
+  // que aparecem como cavidades com relevo. Cada vértice leva a pedra que se vê nele (-1: mastique)
+  progress('bolhas',0.98,'Malhando a superfície',true);
+  let stepS=1,mS;
+  for(;;){mS=surfaceMesh(phase,nx,ny,nz,h,R,[1,2,3,4,5],stepS,ext,true);if(mS.idx.length/3<=1000000||stepS>3)break;stepS++;}
+  mS.lab=shellLabels(mS.pos,phase,lab,ext,nx,ny,nz,h,R);
   const bubF=new Float32Array(bubC);
   const tplArr=new Int32Array(Ps.tpl),scArr=new Float32Array(Ps.sc),frArr=new Int8Array(Ps.fr);
   const posF=new Float32Array(S.pos),qF=new Float32Array(S.q);
   const libOut=lib.map(t=>({v:t.v,f:t.f}));
-  const tr=[lab.buffer,phase.buffer,posF.buffer,qF.buffer,tplArr.buffer,scArr.buffer,frArr.buffer,mE.pos.buffer,mE.idx.buffer,bubF.buffer];
+  const tr=[lab.buffer,phase.buffer,posF.buffer,qF.buffer,tplArr.buffer,scArr.buffer,frArr.buffer,mE.pos.buffer,mE.idx.buffer,mS.pos.buffer,mS.idx.buffer,mS.lab.buffer,bubF.buffer];
   const A=C.anim;tr.push(A.P.buffer,A.Q.buffer);if(C.rawOut)tr.push(C.rawOut);
-  post({type:'done',res:{mar:{anim:A},nx,ny,nz,h,R,H,lab,phase,pos:posF,q:qF,tpl:tplArr,sc:scArr,fr:frArr,lib:libOut,meshE:mE,bubbles:bubF,st,NA,bub,rel:P.rel,rawOut:C.rawOut,
+  post({type:'done',res:{mar:{anim:A},nx,ny,nz,h,R,H,lab,phase,pos:posF,q:qF,tpl:tplArr,sc:scArr,fr:frArr,lib:libOut,meshE:mE,meshS:mS,bubbles:bubF,st,NA,bub,rel:P.rel,rawOut:C.rawOut,
     tTotal:(Date.now()-t0)/1000}},tr);
 }
 

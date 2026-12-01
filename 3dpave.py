@@ -1,10 +1,10 @@
-"""Marshall Simulator — versão desktop do app Marshall Digital (método de Wan et al., 2024).
+"""3dpave — versão desktop do app 3dpave (método de Wan et al., 2024).
 
 Uso:
     pip install pywebview
-    python marshall_simulator.py
+    python 3dpave.py
 
-Abre a interface de marshall_digital_app.html numa janela própria. O motor (agregados, DEM,
+Abre a interface de 3dpave_app.html numa janela própria. O motor (agregados, DEM,
 mastique e bolhas) é o mesmo do app web e roda no navegador embutido (WebView2 no Windows).
 Sem o pywebview, o programa abre a mesma interface no navegador padrão.
 
@@ -22,9 +22,9 @@ import threading
 import webbrowser
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-HTML = 'marshall_digital_app.html'
+HTML = '3dpave_app.html'
 CURVAS = os.path.join(AQUI, 'minhas_curvas.json')
-TITULO = 'Marshall Simulator'
+TITULO = '3dpave'
 
 
 class Api:

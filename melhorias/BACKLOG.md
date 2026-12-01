@@ -1,4 +1,4 @@
-# Backlog consolidado: Marshall Digital (2026-10-29)
+# Backlog consolidado: 3dpave (2026-10-29)
 
 Junta, sem duplicatas, as melhorias propostas em todos os chats do projeto. A pasta `melhorias/` estava vazia, então as fontes foram os documentos da raiz e as transcrições dos 6 chats anteriores.
 
@@ -6,7 +6,7 @@ Junta, sem duplicatas, as melhorias propostas em todos os chats do projeto. A pa
 
 | Código | Fonte |
 |---|---|
-| PM | `docs/plans/plano_melhorias_marshall_digital.md` (P1–P7, M1–M10, metas K, melhorias 1–13) |
+| PM | `docs/plans/plano_melhorias_3dpave.md` (P1–P7, M1–M10, metas K, melhorias 1–13) |
 | PU | `docs/plans/plano_app_unificado_compactacao.md` (fases F0–F7, §8 KPIs V1–V7, §9 estado) |
 | BR | `docs/plans/BRIEFING_chat_unificado.md` (chat "Melhorias no código de simulação": unificação, núcleo C, calibração) |
 | PP | `docs/plans/PROXIMOS_PASSOS.md` (chat "Arquivos na pasta": artefato, pacote, curvas DE, PT/EN) |
@@ -49,7 +49,7 @@ Status: **feito** · **parcial** · **falta** · **bloqueado** (falta dado ou OK
 | M14 | novo (A4) | Pelo núcleo C, o golden falha na parede radial (9,27 contra 6 ± 2 pp; JS dá 5,41) antes e depois da A4: volumes iguais, trajetória diferente | Investigar a divergência C × JS (ordem de soma no OpenMP, rotações) ou dar ao C a sua própria referência; não afrouxar a tolerância | `native/mdsim.c`, `golden.mjs` | golden via C | parede ± 2 pp | média | falta |
 | M13 | PM 10, IN §4.6 | Limites ainda são os iniciais | Recalibrar depois da Fase 2 e analisar pelos KPIs contínuos | `kpi.mjs`, `effects.mjs` | — | — | média | falta (depois do bloco 2) |
 
-## Bloco 2: simulador (app `src/` → `marshall_digital_app.html`)
+## Bloco 2: simulador (app `src/` → `3dpave_app.html`)
 
 | ID | Origem | Problema | Mudança | Arquivo | KPI / prova | Meta | Prio | Status |
 |---|---|---|---|---|---|---|---|---|

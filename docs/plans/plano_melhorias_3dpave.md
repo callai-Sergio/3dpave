@@ -1,7 +1,7 @@
-# Marshall Digital: problemas, melhorias e metas de KPI
+# 3dpave: problemas, melhorias e metas de KPI
 
-Base para um plano de melhoria do app `marshall_digital_app.html`.
-Fonte: triagem da Fase 1 do harness de estresse (`stress/`, KPIs K1–K23 de `docs/specs/Marshall_digital_stress_test.md`) e uma análise do perfil vertical de vazios. Data: 2026-10-28.
+Base para um plano de melhoria do app `3dpave_app.html`.
+Fonte: triagem da Fase 1 do harness de estresse (`stress/`, KPIs K1–K23 de `docs/specs/3dpave_stress_test.md`) e uma análise do perfil vertical de vazios. Data: 2026-10-28.
 
 ## 0. Contexto em poucas linhas
 
@@ -60,7 +60,7 @@ Há dois mecanismos distintos:
 - **P1a. Camada de mastique sem vazios na face.**
   - Nos primeiros 0–2 mm quase não há agregado, que não se encaixa contra a face plana. Esse efeito de parede é correto.
   - Porém, nessa camada também não há vazio. Em S16 e S30, as 9 primeiras fatias (2,25 mm) têm 0 % de vazios.
-  - **Causa:** a pintura do mastique (`marshall_digital_app.html:806-830`, [W] §3.6) usa uma distância que trata as faces dos pistões como parede e agregado (`lim = min(3*(zz+1), 3*(nz-zz))`). Os vazios vão para os voxels mais longe de tudo, ou seja, longe das faces.
+  - **Causa:** a pintura do mastique (`3dpave_app.html:806-830`, [W] §3.6) usa uma distância que trata as faces dos pistões como parede e agregado (`lim = min(3*(zz+1), 3*(nz-zz))`). Os vazios vão para os voxels mais longe de tudo, ou seja, longe das faces.
   - No CP real, essa camada junto à face tem **mais** vazios, não menos.
 - **P1b. Esqueleto denso nas pontas e frouxo no meio (AVC alto).**
   - Com AVC 12 % e p2 = 58, a fração de agregado é ~44–52 % a 2–4 mm da face, mas só ~19–27 % no miolo.
@@ -170,7 +170,7 @@ Onde está "a calibrar", ainda falta uma referência medida (CT de CPs reais ou 
 
 ### Alta
 
-1. **Pintura do mastique sem favorecer as faces (P1a).** Na distância usada para pintar (`lim` em `marshall_digital_app.html:809`), deixar de tratar as faces dos pistões como agregado. Outra opção é adicionar um termo que aumente a chance de vazio junto às faces. Valide com K27 e K28 e confira com [W] §3.6 se as paredes que contam como agregado incluem os pistões.
+1. **Pintura do mastique sem favorecer as faces (P1a).** Na distância usada para pintar (`lim` em `3dpave_app.html:809`), deixar de tratar as faces dos pistões como agregado. Outra opção é adicionar um termo que aumente a chance de vazio junto às faces. Valide com K27 e K28 e confira com [W] §3.6 se as paredes que contam como agregado incluem os pistões.
 2. **Compactação mais uniforme na altura (P1b).** Possibilidades a testar: gravidade e atrito leve na fase 2, alternar o pistão ativo (como os golpes por face do Marshall), ou um pré-adensamento com sacudida. Valide com K29 e K16b.
 3. **Mostrar e salvar o perfil vertical (K31).** É o mesmo cálculo do radial, por fatia de altura. Também é uma ferramenta de diagnóstico para as melhorias 1 e 2.
 4. **Fechamento de volume do mastique em misturas graúdas (P2).** Investigar a conversão de voxels em `convert()` quando o esqueleto é aberto. Meta: \|K3\| ≤ 3 % também com p2 = 20.

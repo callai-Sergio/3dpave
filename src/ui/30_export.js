@@ -12,6 +12,7 @@ function voidTriangles(cb){
   for(let k=0;k<b.length;k+=4){for(let i=0;i<ico.length;i+=3){W[i]=b[k]+ico[i]*b[k+3];W[i+1]=b[k+1]+ico[i+1]*b[k+3];W[i+2]=b[k+2]+ico[i+2]*b[k+3];}
     for(let i=0;i<ico.length;i+=9)cb(W,i,i+3,i+6);}
 }
+function shellTriangles(cb){const m=result.meshS;for(let k=0;k<m.idx.length;k+=3)cb(m.pos,3*m.idx[k],3*m.idx[k+1],3*m.idx[k+2]);}
 function normalOf(P,a,b,c){const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const L=Math.hypot(nx,ny,nz)||1;return [nx/L,ny/L,nz/L];}
 function stlBinary(gen,name){
   let n=0;gen(()=>n++);const buf=new ArrayBuffer(84+50*n),dv=new DataView(buf);
@@ -42,7 +43,8 @@ let downloadsNS=null;
 $('b-zip').addEventListener('click',async()=>{
   const nm=(lastCfg&&lastCfg.nome||'mistura').replace(/[^\w-]+/g,'_');$('exp-note').textContent='Montando os arquivos…';
   await new Promise(r=>setTimeout(r,30));
-  const blob=zip([{name:`${nm}_agregados.stl`,data:stlBinary(aggTriangles,nm+' agregados')},{name:`${nm}_vazios.stl`,data:stlBinary(voidTriangles,nm+' vazios')}]);
+  const blob=zip([{name:`${nm}_agregados.stl`,data:stlBinary(aggTriangles,nm+' agregados')},{name:`${nm}_vazios.stl`,data:stlBinary(voidTriangles,nm+' vazios')},
+    {name:`${nm}_superficie.stl`,data:stlBinary(shellTriangles,nm+' superficie')}]);
   if(window.pywebview&&window.pywebview.api&&window.pywebview.api.save_file){
     const b64=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.readAsDataURL(blob);});
     const path=await window.pywebview.api.save_file(`${nm}_STL.zip`,b64);$('exp-note').textContent=path?`Salvo em ${path}`:'Salvamento cancelado.';return;}

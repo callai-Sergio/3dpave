@@ -1,5 +1,5 @@
 /* ---------- cena 3D ---------- */
-let renderer,scene,camera,group,instMeshes=[],skin,capTop,capBot,capCut,voidE,voidB,clipPlane,dirty=true;
+let renderer,scene,camera,group,instMeshes=[],shell,capCut,voidE,voidB,clipPlane,dirty=true;
 const cam={th:0.75,ph:1.05,r:150,tx:0,ty:20,tz:0};
 function initThree(){
   if(typeof THREE==='undefined')throw new Error('A biblioteca three.js não carregou. Verifique a conexão e recarregue a página.');
@@ -60,11 +60,12 @@ function buildScene(r){
     const q0=new THREE.Quaternion();
     for(let k=0;k<nb;k++){const b=r.bubbles;pp.set(b[4*k],b[4*k+1],b[4*k+2]);ss.setScalar(b[4*k+3]);m4.compose(pp,q0,ss);voidB.setMatrixAt(k,m4);}
     voidB.instanceMatrix.needsUpdate=true;group.add(voidB);}
-  const cg=new THREE.CylinderGeometry(r.R+0.05,r.R+0.05,r.H,128,1,true);cg.rotateX(Math.PI/2);cg.translate(0,0,r.H/2);
-  skin=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({color:new THREE.Color(0x1b1a19).convertSRGBToLinear(),roughness:0.85,side:THREE.DoubleSide,clippingPlanes:[clipPlane]}));group.add(skin);
+  // 3.6: superfície real. A casca externa vem dos voxels (worker, meshS): reentrâncias e poros da superfície são cavidades com
+  // relevo, a borda não é um cilindro perfeito e as faces de cima e de baixo saem da mesma malha. Só desenho: as estatísticas não mudam
+  {const m=r.meshS,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(m.pos,3));g.setIndex(new THREE.BufferAttribute(m.idx,1));
+    g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(m.pos.length),3));g.computeVertexNormals();shellNormals(g,r);
+    shell=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:SHELL_ROUGH,metalness:0,side:THREE.DoubleSide,clippingPlanes:[clipPlane]}));group.add(shell);}
   const capMat=clip=>new THREE.MeshBasicMaterial({alphaTest:0.5,side:THREE.DoubleSide,clippingPlanes:clip?[clipPlane]:[]});
-  capTop=new THREE.Mesh(new THREE.PlaneGeometry(2*r.R,2*r.R),capMat(true));capTop.position.z=r.H+0.03;group.add(capTop);
-  capBot=new THREE.Mesh(new THREE.PlaneGeometry(2*r.R,2*r.R),capMat(true));capBot.position.z=-0.03;group.add(capBot);
   capCut=new THREE.Mesh(new THREE.PlaneGeometry(1,1),capMat(false));group.add(capCut);
   cam.r=Math.max(r.R,r.H)*5.6;cam.tx=0;cam.ty=r.H/2;cam.tz=0;
   camC=Object.assign({},cam);viewMode='c';group.rotation.x=-Math.PI/2;group.position.y=0;
@@ -96,6 +97,50 @@ function buildTimeline(A){
     T[k]=T[k-1]+(ky&&dphi>1e-6?dphi/(2*Math.PI):A.txt[k].startsWith('Molde virado')?0.8:1/24);k++;}
   return {T,f0,key};
 }
+// curva de vazios na animação (Marshall e giratório): AVC pela altura da mistura em cada quadro (lo e hi gravados em Z) contra
+// golpes ou giros acumulados, desenhada até o quadro mostrado. É o AVC geométrico: a textura da superfície conta como vazio.
+// O AVC do CP sem as reentrâncias (3.3) só existe no fim, depois dos voxels, e aparece à parte
+let aCurve=null;
+function buildAvcCurve(r,A){
+  const C=r.st.comp,c=lastCfg&&lastCfg.comp;
+  if(!C||!c||(C.proto!=='marshall'&&C.proto!=='giratorio'))return null;
+  const area=Math.PI*c.R*c.R/1000,Vs=c.V_graudo+c.M,avc=H=>100*(area*H-Vs)/(area*H),nf=A.nf,f0=aTL.f0,T=aTL.T;
+  const nb=(C.info&&C.info.golpes)||0,X=new Float64Array(nf),V=new Float64Array(nf);
+  const xOf=t=>{let m=/^Golpes? (\d+)(?:–(\d+))? de (\d+) · face (\d)/.exec(t);if(m)return (+m[4]-1)*+m[3]+ +(m[2]||m[1]);
+    m=/^Giro (\d+) de/.exec(t);return m?+m[1]:null;};
+  for(let k=0;k<nf;k++)V[k]=avc(A.Z[6*k+3]-A.Z[6*k+2]);
+  // cada golpe ou giro é um grupo de quadros com o mesmo texto: x vai do valor anterior ao do grupo ao longo do tempo da
+  // animação; fora dos grupos (queda, molde virado, ajuste final) x fica parado
+  let xp=0,k=f0,s1=-1;
+  while(k<nf){const x=xOf(A.txt[k]);
+    if(x==null){X[k]=xp;k++;continue;}
+    let b=k;while(b+1<nf&&xOf(A.txt[b+1])===x)b++;
+    if(s1<0)s1=Math.max(f0,k-1);
+    const ta=T[k-1]??T[k],tb=T[b];for(let j=k;j<=b;j++)X[j]=xp+(x-xp)*(tb>ta?(T[j]-ta)/(tb-ta):1);
+    xp=x;k=b+1;}
+  if(s1<0||xp<=0)return null;
+  let lo=r.st.AVC,hi=r.st.AVC;for(let j=s1;j<nf;j++){lo=Math.min(lo,V[j]);hi=Math.max(hi,V[j]);}
+  return {X,V,s1,xmax:xp,ymin:Math.max(0,Math.floor(lo-0.5)),ymax:Math.ceil(hi+0.5),proto:C.proto,nb,final:r.st.AVC};
+}
+function drawAvcCurve(f){
+  const el=$('avcplot'),a=aCurve;if(!a||el.hidden)return;
+  const A=result.mar.anim,last=A.nf-1,k=Math.floor(f),k1=Math.min(k+1,last),u=k1>k?f-k:0;
+  const W=320,Hh=150,ml=30,mr=10,mt=18,mb=24,X=x=>ml+x/a.xmax*(W-ml-mr),Y=y=>mt+(1-(Math.min(a.ymax,Math.max(a.ymin,y))-a.ymin)/(a.ymax-a.ymin))*(Hh-mt-mb);
+  const mono='font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace"';let g='';
+  for(let i=0;i<=4;i++){const y=a.ymin+(a.ymax-a.ymin)*i/4;g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${ml-4}" y="${Y(y)+3}" text-anchor="end" ${mono}>${fmt(y,0)}</text>`;}
+  [0,a.xmax/2,a.xmax].forEach((x,i)=>{g+=`<text x="${X(x)}" y="${Hh-8}" text-anchor="${['start','middle','end'][i]}" ${mono}>${fmt(x,0)}</text>`;});
+  if(a.proto==='marshall')g+=`<line x1="${X(a.nb)}" x2="${X(a.nb)}" y1="${mt}" y2="${Hh-mb}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;
+  // AVC do CP pronto (sem a textura da superfície), no fim do eixo
+  g+=`<circle cx="${X(a.xmax)}" cy="${Y(a.final)}" r="3.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/>`;
+  const xc=a.X[k]+(a.X[k1]-a.X[k])*u,vc=a.V[k]+(a.V[k1]-a.V[k])*u;
+  if(k>=a.s1){const pts=[];for(let j=a.s1;j<=k;j++)pts.push(`${X(a.X[j]).toFixed(1)},${Y(a.V[j]).toFixed(1)}`);pts.push(`${X(xc).toFixed(1)},${Y(vc).toFixed(1)}`);
+    g+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>`;}
+  g+=`<circle cx="${X(xc)}" cy="${Y(vc)}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="1.5"/>`;
+  const unid=a.proto==='marshall'?'golpes (faces 1 e 2)':'giros';
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Curva de vazios na compactação"><text x="${ml}" y="11" font-size="10" fill="var(--muted)">AVC geométrico (%) × ${unid}</text>`+
+    `<text x="${W-mr}" y="11" text-anchor="end" font-size="12" font-weight="600" fill="var(--accent)" font-family="IBM Plex Mono,monospace">${fmt(vc,1)}%</text>${g}</svg>`+
+    `<div class="note" style="font-size:11px;margin-top:2px">○ AVC (sem as reentrâncias) do CP pronto: ${fmt(a.final,2)}%</div>`;
+}
 function syncTilt(){
   const g=aProto==='giratorio'&&!!mold;$('tiltopt').hidden=!g;$('tiltnote').hidden=!(g&&tiltEx&&viewMode==='a');
   if(!g)return;
@@ -103,7 +148,7 @@ function syncTilt(){
   $('tiltnote').textContent=l10n(`Inclinação exagerada ${TILT_X}× no desenho (real: ${fmt(t*180/Math.PI,2)}°)`);
 }
 function buildAnimParts(r){
-  const A=r.mar&&r.mar.anim;mold=base=foot=shaft=null;
+  const A=r.mar&&r.mar.anim;mold=base=foot=shaft=null;aCurve=null;$('avcplot').hidden=true;
   // a animação vale para os três protocolos; o giratório volta a tê-la (pedido do usuário, 2026-11-02; o corte de 2026-10-30 caiu)
   if(!A||A.nf<2){$('animbar').hidden=true;return;}
   aTL=buildTimeline(A);aProto=(r.st.comp&&r.st.comp.proto)||'w';curF=aTL.f0;
@@ -119,6 +164,7 @@ function buildAnimParts(r){
   camA={th:0.75,ph:1.15,r:Math.max(r.R*2,mh)*2.4,tx:0,ty:mh/2,tz:0};
   $('frame').min=aTL.f0;$('frame').max=A.nf-1;$('animbar').hidden=false;
   document.querySelectorAll('#seg-modo button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='c')));
+  aCurve=buildAvcCurve(r,A);$('avcplot').hidden=true;
   showAnimParts(false);syncTilt();
 }
 function showAnimParts(on){[mold,base,foot,shaft].forEach(o=>{if(o)o.visible=on;});}
@@ -190,13 +236,14 @@ function setFrame(f){
   mold.position.set(0,0,zc!=null?zc:flip?zp-mh/2:zb+mh/2);
   foot.visible=hz!=null&&ok(hz);shaft.visible=foot.visible&&haste;
   if(foot.visible){foot.position.set(ox(hz),oy(hz),hz+dir*2);shaft.position.set(0,0,hz+dir*49);}
+  drawAvcCurve(f);
   $('frame').value=k;$('fnum').textContent=`${k+1-aTL.f0} / ${A.nf-aTL.f0}`;$('flabel').textContent=l10n(A.txt[u>0?k1:k]);dirty=true;
 }
 function setViewMode(m){
   stopAnim();if(!result||!mold||m===viewMode)return;
   if(viewMode==='a')camA=Object.assign({},cam);else camC=Object.assign({},cam);
   viewMode=m;syncTilt();document.querySelectorAll('#seg-modo button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)));
-  $('tb3d').hidden=m==='a';
+  $('tb3d').hidden=m==='a';$('avcplot').hidden=!(m==='a'&&aCurve);
   if(m==='c'){group.rotation.x=-Math.PI/2;group.position.y=0;poseParticles(result.pos,result.q,0,0);showAnimParts(false);Object.assign(cam,camC);
     $('flabel').textContent=l10n(`Corpo de prova compactado · AVC ${fmt(result.st.AVC,2)}%`);}
   else{Object.assign(cam,camA);showAnimParts(true);setFrame(curF);}
@@ -239,31 +286,38 @@ function sectionCanvas(kind,idx,style,look){
   }
   ctx.putImageData(img,0,0);return cv;
 }
-// 3.4: lateral desenhada pela superfície dos voxels (agregado aparente e mastique). Vazios e reentrâncias (fases 2, 3, 5) não são
-// pintados: mostra-se o que está atrás (até 10 mm), escurecido com a profundidade. Planificação do cilindro: u = ângulo, v = altura.
-const FILM_MM=1.5; // película de mastique da superfície vista como transparente (3.4): as pedras logo abaixo aparecem
-function sideCanvas(){
-  const r=result,nx=r.nx,ny=r.ny,nz=r.nz,sxy=nx*ny,W=Math.max(360,Math.round(2*Math.PI*r.R/r.h)),H=nz,pas=r.h/2,nmax=Math.ceil(10/pas);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d'),img=ctx.createImageData(W,H),d=img.data,agcache=new Map();
-  for(let i=0;i<W;i++){const th=2*Math.PI*(i+0.5)/W,sx=Math.sin(th),sy=-Math.cos(th);
-    for(let j=0;j<H;j++){const iz=nz-1-j;let c=null,achou=false,fundo=0;
-      const kf=Math.ceil(FILM_MM/pas);let ag=-1;
-      for(let k=-2;k<=kf&&ag<0;k++){const rr=r.R-k*pas,ix=Math.floor((rr*sx+r.R)/r.h),iy=Math.floor((rr*sy+r.R)/r.h);
-        if(ix>=0&&iy>=0&&ix<nx&&iy<ny&&r.phase[iz*sxy+iy*nx+ix]===4)ag=k;}
-      for(let k=ag>=0?ag:-2;k<=nmax;k++){const rr=r.R-k*pas,ix=Math.floor((rr*sx+r.R)/r.h),iy=Math.floor((rr*sy+r.R)/r.h);
-        if(ix<0||iy<0||ix>=nx||iy>=ny)continue;const id=iz*sxy+iy*nx+ix,p=r.phase[id];
-        if(p===1){c=C_MAST;achou=true;}else if(p===4){const L=r.lab[id]-1;if(!agcache.has(L))agcache.set(L,particleRGB(L));c=agcache.get(L);achou=true;}
-        if(achou){fundo=Math.max(0,k);break;}}
-      const o=4*(j*W+i);if(!c)c=[5,5,5];const f=achou&&fundo>0?0.85*Math.exp(-Math.max(0,fundo*pas-FILM_MM)/4):1;
-      d[o]=c[0]*f;d[o+1]=c[1]*f;d[o+2]=c[2]*f;d[o+3]=255;}}
-  ctx.putImageData(img,0,0);return cv;
+const FILM_MM=1.5; // película de mastique vista como transparente (3.4): as pedras logo abaixo aparecem (o worker usa o mesmo valor)
+// cor da casca: pedra ou mastique por vértice, um pouco mais escura no fundo das cavidades (profundidade abaixo da face nominal),
+// sem chegar ao preto: o poro da superfície é textura, e a sombra de verdade vem da luz sobre o relevo
+const SHELL_ROUGH=0.62,SHELL_AO_MIN=0.5,SHELL_AO_MM=2;
+// Nada passa da parede do molde nem das faces: rente a elas a superfície é plana, e os degraus dos voxels (~h) só fariam
+// listras na luz. A normal segue a face nominal até ~h de profundidade e a da malha dentro das cavidades
+function shellNormals(g,r){
+  const P=g.attributes.position.array,N=g.attributes.normal.array,nv=P.length/3,h=r.h,nom=new Float32Array(3*nv),dn=new Float32Array(nv);
+  let s=0;
+  for(let v=0;v<nv;v++){const x=P[3*v],y=P[3*v+1],z=P[3*v+2],rr=Math.hypot(x,y)||1,dl=r.R-rr,dt=r.H-z,d=Math.min(dl,z,dt),o=3*v;
+    if(d===dl){nom[o]=x/rr;nom[o+1]=y/rr;}else nom[o+2]=d===z?-1:1;
+    dn[v]=Math.max(0,d);if(dn[v]<h/2)s+=N[o]*nom[o]+N[o+1]*nom[o+1]+N[o+2]*nom[o+2];}
+  const sg=s<0?-1:1,a=0.25*h,b=1.25*h;   // sg: a malha pode estar orientada para dentro
+  for(let v=0;v<nv;v++){const t=Math.min(1,Math.max(0,(dn[v]-a)/(b-a))),w=1-t*t*(3-2*t),o=3*v;
+    const nx=(1-w)*N[o]+w*sg*nom[o],ny=(1-w)*N[o+1]+w*sg*nom[o+1],nz=(1-w)*N[o+2]+w*sg*nom[o+2],L=Math.hypot(nx,ny,nz)||1;
+    N[o]=nx/L;N[o+1]=ny/L;N[o+2]=nz/L;}
+  g.attributes.normal.needsUpdate=true;
+}
+function shellColors(){
+  const r=result,m=r.meshS,P=m.pos,Lb=m.lab,col=shell.geometry.attributes.color.array,cache=new Map(),mast=lin(C_MAST);
+  for(let v=0;v<Lb.length;v++){const x=P[3*v],y=P[3*v+1],z=P[3*v+2];
+    const dn=Math.max(0,Math.min(r.R-Math.hypot(x,y),z,r.H-z)),f=SHELL_AO_MIN+(1-SHELL_AO_MIN)*Math.exp(-dn/SHELL_AO_MM);
+    let c=mast;if(Lb[v]>=0){c=cache.get(Lb[v]);if(!c){c=lin(particleRGB(Lb[v]));cache.set(Lb[v],c);}}
+    col[3*v]=c.r*f;col[3*v+1]=c.g*f;col[3*v+2]=c.b*f;}
+  shell.geometry.attributes.color.needsUpdate=true;
 }
 function tex(cv){const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;return t;}
 function setMap(m,cv){if(m.material.map)m.material.map.dispose();m.material.map=tex(cv);m.material.needsUpdate=true;}
 function cutValue(){const r=result,f=+$('cut').value/1000;return cutMode==='z'?f*r.H:(f*2-1)*r.R;}
 function updateCaps(all){
   if(!result)return;const r=result;
-  if(all){setMap(capTop,sectionCanvas('z',r.nz-1,null,-1));setMap(capBot,sectionCanvas('z',0,null,1));setMap(skin,sideCanvas());skin.material.color.set(0xffffff);}
+  if(all)shellColors();
   const c=cutValue();
   if(cutMode==='x'){
     const ix=Math.min(r.nx-1,Math.max(0,Math.floor((c+r.R)/r.h)));
@@ -283,7 +337,7 @@ function applyModes(){
   // na animação só aparecem os agregados, sem corte; o mastique, os vazios e as tampas são do CP final
   const c=viewMode!=='a';
   if(!c){clipPlane.normal.set(-1,0,0);clipPlane.constant=1e5;}
-  skin.visible=c&&mastMode;capBot.visible=c&&mastMode;capTop.visible=c&&mastMode&&cutMode!=='z';capCut.visible=c&&mastMode&&cutMode!=='n';
+  shell.visible=c&&mastMode;capCut.visible=c&&mastMode&&cutMode!=='n';
   voidE.visible=c&&showVoids;
   voidB.material.color.copy(lin(distBub?C_BUB:C_VOID));voidB.visible=c&&showVoids&&voidB.count>0;
   $('cut').disabled=cutMode==='n';dirty=true;
