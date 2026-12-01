@@ -2,7 +2,7 @@
 # Envia o app, o harness e o núcleo em C para o servidor e compila o mdsim lá (gcc + OpenMP).
 # Rode nesta máquina (Git Bash), na raiz do projeto:
 #   bash stress/server/deploy_native.sh [host] [pasta remota]
-# Padrão: vid1 (sergio@137.226.169.235, ~/.ssh/config do Windows) e /data/callai/workspace/3dpave.
+# Padrão: vid1 (atalho do ~/.ssh/config do Windows) e /data/callai/workspace/3dpave.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
