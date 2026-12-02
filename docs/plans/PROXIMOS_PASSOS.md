@@ -12,9 +12,7 @@
    - Comparar com a referência: `resultado_V5` vs `resultado_V5_sma_diabasio`. Leito solto 54,2 vs 59,3 mm; pistão 42,5 vs 44,6 N.
 2. **Peneiras intermediárias das curvas DE AC/PA.** Hoje têm status 'R' e valores aproximados. É preciso conferi-las com as tabelas oficiais da TL Asphalt-StB 07/13 (FGSV); para isso, pedir uma tabela ou um scan. Depois, atualizar também `gradation_points.csv` em `Granulometrric curves`, que ainda tem status P em branco.
 3. **Republicar o artefato** pelo mesmo caminho de arquivo, porque a última mudança de texto ("minhas_curvas.json do 3dpave") ainda não foi publicada. Toda vez que o HTML mudar:
-   - copiar o HTML para `pacote/src/pave3d/web/`;
-   - rodar `python -m build` dentro de `pacote`;
-   - refazer o zip.
+   - rodar `python build_pacote.py` dentro de `pacote` (copia o HTML, compila o mdsim, gera a wheel e o zip).
 4. **Opcionais**
    - Ponto como separador decimal na versão EN.
    - Sugestão de B por curva: a Eq. 3 de [W] não serve para PA, que cai no fallback de 48%.

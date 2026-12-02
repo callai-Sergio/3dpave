@@ -2,8 +2,7 @@
 
     python pacote/gerar_exe.py
 
-Faz, nesta ordem: confere Git, Git LFS e Python; descarta o mdsim.exe e o HTML que o build anterior regravou; atualiza o
-repositório (git pull e git lfs pull, para trazer os exemplos);
+Faz, nesta ordem: confere Git, Git LFS e Python; atualiza o repositório (git pull e git lfs pull, para trazer os exemplos);
 instala as ferramentas (build, pyinstaller, pywebview); roda o build_pacote.py --exe.
 Opções: --sem-git não atualiza o repositório; --so-verificar só confere os pré-requisitos e os exemplos.
 Resultado: pacote/dist/3dpave.exe, a wheel em pacote/dist e o zip pacote/3dpave_<versão>.zip."""
@@ -47,26 +46,12 @@ def exemplos_ok():
     print(f'exemplos: {len(arqs)} arquivos, {sum(os.path.getsize(a) for a in arqs) / 1e6:.0f} MB')
 
 
-# o build regrava estes arquivos versionados (ficam no Git para o pacote sair com o mdsim mesmo sem gcc); modificados, eles
-# fariam o git pull parar quando a versão nova os trouxer. São refeitos logo depois, pelo build_pacote.py
-GERADOS = ['pacote/src/pave3d/bin/mdsim.exe', 'pacote/src/pave3d/web/3dpave_app.html']
-
-
-def descartar_gerados():
-    saida = subprocess.run(['git', 'diff', '--name-only', '--', *GERADOS], cwd=RAIZ, capture_output=True, text=True, check=True)
-    mudados = saida.stdout.split()
-    if mudados:
-        print('descartando o que o build anterior regravou:', ', '.join(mudados))
-        rodar('git', 'checkout', '--', *mudados)
-
-
 def main():
     args = sys.argv[1:]
     sem_git = '--sem-git' in args
     conferir(sem_git)
     if not sem_git:
         rodar('git', 'lfs', 'install')
-        descartar_gerados()
         rodar('git', 'pull')
         rodar('git', 'lfs', 'pull')
     exemplos_ok()
