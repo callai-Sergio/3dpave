@@ -85,8 +85,7 @@ typedef struct{
   PBuf *pbuf;int npbuf;                                 /* blocos de pares por faixa de partículas (S2f) */
   double *pairF,*pairG,*pairD;int capPairF;unsigned char *pairOn; /* por par: lubrificação fA[3], tA[3], tB[3], c; menor g; ponto+normal; pairOn = com lubrificação (S2c) */
   int candStale,built;double pairRange,builtRange;int lastKick;Rng rk;
-  double zb,zp,hv,vs,film,kf,eta,lub,coh,mu,ctR,rollMu,rollR,kt,tilt,phi,gapMin;long vcap;
-  double *pairXi,*pairT;unsigned char *pairTOn; /* opção (b): deslocamento tangencial acumulado por par e força de atrito estático f[3], tA[3], tB[3] */
+  double zb,zp,hv,vs,film,kf,eta,lub,coh,mu,ctR,tilt,phi,gapMin;long vcap;
 }Sim;
 
 typedef struct{double dt,gd,gz,vp,gapT,fbn,t0;int kick;double kf_,kper,kdur;int hasVt,hasVb;double vt,vb;
@@ -120,10 +119,7 @@ static void rotations(Sim *S){rotationsChk(S,0,NULL);}
 /* lista de pares (grade de células) e o CSR partícula → pares; a ordem é sempre a mesma (blocos de partículas concatenados em ordem) */
 #define PB_CHUNK 32
 static void buildPairs(Sim *S,double skin){
-  int n=S->n;
-  /* (b): guarda o histórico tangencial dos pares antigos para reaproveitar nos pares que continuam */
-  int oldN=0;int *oldP=NULL;double *oldXi=NULL;
-  if(S->kt>0&&S->npairs>0&&S->pairXi){oldN=S->npairs;oldP=xmalloc(sizeof(int)*2*oldN);memcpy(oldP,S->pairs,sizeof(int)*2*oldN);oldXi=xmalloc(sizeof(double)*3*oldN);memcpy(oldXi,S->pairXi,sizeof(double)*3*oldN);}double bmax=0;for(int i=0;i<n;i++)if(S->brad[i]>bmax)bmax=S->brad[i];
+  int n=S->n;double bmax=0;for(int i=0;i<n;i++)if(S->brad[i]>bmax)bmax=S->brad[i];
   double cs=2*bmax+skin+S->pairRange,zmin=1e9,zmax=-1e9,rmx=S->R;
   for(int i=0;i<n;i++){double z=S->pos[3*i+2];if(z<zmin)zmin=z;if(z>zmax)zmax=z;rmx=maxd(rmx,maxd(fabs(S->pos[3*i]),fabs(S->pos[3*i+1])));}
   double x0=-rmx-cs,z0=zmin-cs;int nx=(int)floor((2*rmx+2*cs)/cs)+1,ny=nx,nz=(int)floor((zmax-zmin+2*cs)/cs)+1;
@@ -162,15 +158,7 @@ static void buildPairs(Sim *S,double skin){
   free(fill);
   if(S->npairs+1>S->capPS){S->capPS=2*S->npairs+2;S->candPS=xrealloc(S->candPS,sizeof(int)*S->capPS);S->candPS2=xrealloc(S->candPS2,sizeof(int)*S->capPS);S->candN=xrealloc(S->candN,sizeof(int)*S->capPS);S->candCap=xrealloc(S->candCap,sizeof(int)*S->capPS);S->candN2=xrealloc(S->candN2,sizeof(int)*S->capPS);S->pairSt=xrealloc(S->pairSt,S->capPS);S->bufT=xrealloc(S->bufT,S->capPS);S->bufO=xrealloc(S->bufO,sizeof(int)*S->capPS);S->work=xrealloc(S->work,sizeof(int)*S->capPS);S->pairNOn=xrealloc(S->pairNOn,sizeof(int)*S->capPS);}
   if(S->npairs>S->capPairF){S->capPairF=2*S->npairs+16;S->pairF=xrealloc(S->pairF,sizeof(double)*10*S->capPairF);
-    S->pairG=xrealloc(S->pairG,sizeof(double)*S->capPairF);S->pairD=xrealloc(S->pairD,sizeof(double)*6*S->capPairF);S->pairOn=xrealloc(S->pairOn,S->capPairF);
-    S->pairXi=xrealloc(S->pairXi,sizeof(double)*3*S->capPairF);S->pairT=xrealloc(S->pairT,sizeof(double)*9*S->capPairF);S->pairTOn=xrealloc(S->pairTOn,S->capPairF);}
-  if(S->kt>0){memset(S->pairXi,0,sizeof(double)*3*S->npairs);memset(S->pairTOn,0,S->npairs);
-    if(oldN){int hs=1;while(hs<4*oldN)hs<<=1;int *ht=xmalloc(sizeof(int)*hs);for(int k=0;k<hs;k++)ht[k]=-1;
-      for(int k=0;k<oldN;k++){unsigned long key=(unsigned long)oldP[2*k]*2654435761UL^(unsigned long)oldP[2*k+1]*40503UL;int h=(int)(key&(hs-1));while(ht[h]>=0)h=(h+1)&(hs-1);ht[h]=k;}
-      for(int p=0;p<S->npairs;p++){int a=S->pairs[2*p],b=S->pairs[2*p+1];unsigned long key=(unsigned long)a*2654435761UL^(unsigned long)b*40503UL;int h=(int)(key&(hs-1));
-        while(ht[h]>=0){int k=ht[h];if(oldP[2*k]==a&&oldP[2*k+1]==b){memcpy(S->pairXi+3*p,oldXi+3*k,sizeof(double)*3);break;}h=(h+1)&(hs-1);}}
-      free(ht);}}
-  free(oldP);free(oldXi);
+    S->pairG=xrealloc(S->pairG,sizeof(double)*S->capPairF);S->pairD=xrealloc(S->pairD,sizeof(double)*6*S->capPairF);S->pairOn=xrealloc(S->pairOn,S->capPairF);}
   memcpy(S->posB,S->pos,sizeof(double)*3*n);S->candStale=1;S->built=1;S->builtRange=S->pairRange;
 }
 
@@ -354,17 +342,11 @@ static double springRec(const Sim *S,int a,int b,double x,double y,double z,doub
   if(k<=0)return 0;
   double cn=2*ZETA*sqrt(meff*k);fn-=cn*vn;if(fn<0)fn=0;
   double fx=fn*nx,fy=fn*ny,fz=fn*nz;
-  if(S->mu>0&&fn>0&&!(S->kt>0&&b>=0)){double tx=v[0]-vn*nx,ty=v[1]-vn*ny,tz=v[2]-vn*nz,vt=sqrt(tx*tx+ty*ty+tz*tz);
+  if(S->mu>0&&fn>0){double tx=v[0]-vn*nx,ty=v[1]-vn*ny,tz=v[2]-vn*nz,vt=sqrt(tx*tx+ty*ty+tz*tz);
     if(vt>1e-9){double ft=maxd(cn,S->ctR*meff)*vt;if(ft>S->mu*fn)ft=S->mu*fn;ft/=vt;fx-=ft*tx;fy-=ft*ty;fz-=ft*tz;}}
   f[0]=fx;f[1]=fy;f[2]=fz;
   ta[0]=ra[1]*fz-ra[2]*fy;ta[1]=ra[2]*fx-ra[0]*fz;ta[2]=ra[0]*fy-ra[1]*fx;
   if(b>=0){tb[0]=-(rb[1]*fz-rb[2]*fy);tb[1]=-(rb[2]*fx-rb[0]*fz);tb[2]=-(rb[0]*fy-rb[1]*fx);}
-  /* (a) resistência ao rolamento: torque contra o giro relativo, até μr·Fn·braço; regularizado como o atrito (γr·I/dt) */
-  if(S->rollMu>0&&fn>0){const double *wa=S->w+3*a;double wr[3]={wa[0],wa[1],wa[2]};if(b>=0){const double *wb=S->w+3*b;wr[0]-=wb[0];wr[1]-=wb[1];wr[2]-=wb[2];}
-    double wm=sqrt(wr[0]*wr[0]+wr[1]*wr[1]+wr[2]*wr[2]);
-    if(wm>1e-9){const double *Ia=S->Ib+3*a;double I=mind(Ia[0],mind(Ia[1],Ia[2]));if(b>=0){const double *Ibb=S->Ib+3*b;double I2=mind(Ibb[0],mind(Ibb[1],Ibb[2]));I=I*I2/(I+I2);}
-      double arm=sqrt(ra[0]*ra[0]+ra[1]*ra[1]+ra[2]*ra[2]),tr=mind(S->rollR*I*wm,S->rollMu*fn*arm)/wm;
-      for(int k=0;k<3;k++){ta[k]-=tr*wr[k];if(b>=0)tb[k]+=tr*wr[k];}}}
   return pen;
 }
 /* mastique: lubrificação F = η·A·v/h (normal e tangencial) e coesão quando se afastam; devolve o coeficiente c */
@@ -417,20 +399,6 @@ static Out run(Sim *S,int nsteps,const Opt *o){
         if(h.g<gmin){double sg=side?-1:1;gmin=h.g;pd[0]=x;pd[1]=y;pd[2]=z;pd[3]=sg*h.nx;pd[4]=sg*h.ny;pd[5]=sg*h.nz;}
       }
       S->pairNOn[p]=no;S->pairG[p]=gmin;double *pf=S->pairF+10*p;
-      /* (b) atrito estático por par: mola tangencial kt com deslocamento acumulado ξ (Cundall–Strack) no ponto de menor g, até μ·Fn do par */
-      if(S->kt>0){double *xi=S->pairXi+3*p;
-        if(no>0&&gmin<film){double nx=pd[3],ny=pd[4],nz=pd[5],Fa[3]={0,0,0};
-          for(int c=c0;c<c0+no;c++){const double *cf=S->candF+10*c;double sg=S->candSd[c]?-1:1;Fa[0]+=sg*cf[0];Fa[1]+=sg*cf[1];Fa[2]+=sg*cf[2];}
-          double Fn=Fa[0]*nx+Fa[1]*ny+Fa[2]*nz,v[3],ra[3],rb[3],meff;if(Fn<0)Fn=0;relVel(S,a,b,pd[0],pd[1],pd[2],0,0,0,v,ra,rb,&meff);
-          double vn=v[0]*nx+v[1]*ny+v[2]*nz,vt[3]={v[0]-vn*nx,v[1]-vn*ny,v[2]-vn*nz},xn=xi[0]*nx+xi[1]*ny+xi[2]*nz;
-          for(int k=0;k<3;k++)xi[k]+=vt[k]*dt-xn*(k==0?nx:k==1?ny:nz);
-          double ct=2*ZETA*sqrt(meff*S->kt),f[3],fm,lim=S->mu*Fn,xm=sqrt(xi[0]*xi[0]+xi[1]*xi[1]+xi[2]*xi[2]);
-          if(S->kt*xm>lim){double sc=xm>0?lim/(S->kt*xm):0;for(int k=0;k<3;k++){xi[k]*=sc;f[k]=-S->kt*xi[k];}}
-          else{for(int k=0;k<3;k++)f[k]=-S->kt*xi[k]-ct*vt[k];fm=sqrt(f[0]*f[0]+f[1]*f[1]+f[2]*f[2]);if(fm>lim&&fm>0){double sc=lim/fm;for(int k=0;k<3;k++)f[k]*=sc;}}
-          double *pt=S->pairT+9*p;pt[0]=f[0];pt[1]=f[1];pt[2]=f[2];
-          pt[3]=ra[1]*f[2]-ra[2]*f[1];pt[4]=ra[2]*f[0]-ra[0]*f[2];pt[5]=ra[0]*f[1]-ra[1]*f[0];
-          pt[6]=-(rb[1]*f[2]-rb[2]*f[1]);pt[7]=-(rb[2]*f[0]-rb[0]*f[2]);pt[8]=-(rb[0]*f[1]-rb[1]*f[0]);S->pairTOn[p]=1;}
-        else{xi[0]=xi[1]=xi[2]=0;S->pairTOn[p]=0;}}
       if(lubR>0&&gmin<range){pf[9]=masticRec(S,a,b,pd[0],pd[1],pd[2],gmin,pd[3],pd[4],pd[5],0,0,0,0.5*mind(S->area[a],S->area[b]),pf,pf+3,pf+6);S->pairOn[p]=1;}else S->pairOn[p]=0;
     }}
     PEND(t5_,PT_FPAR);
@@ -451,9 +419,6 @@ static Out run(Sim *S,int nsteps,const Opt *o){
         for(int c=S->candPS[p],ce=c+S->pairNOn[p];c<ce;c++){const double *cf=S->candF+10*c;int role=S->candSd[c]^rp;
           if(role==0){F[0]+=cf[0];F[1]+=cf[1];F[2]+=cf[2];T[0]+=cf[3];T[1]+=cf[4];T[2]+=cf[5];if(cf[9]>ov)ov=cf[9];}
           else{F[0]-=cf[0];F[1]-=cf[1];F[2]-=cf[2];T[0]+=cf[6];T[1]+=cf[7];T[2]+=cf[8];}}
-        if(S->kt>0&&S->pairTOn[p]){const double *pt=S->pairT+9*p;
-          if(rp==0){F[0]+=pt[0];F[1]+=pt[1];F[2]+=pt[2];T[0]+=pt[3];T[1]+=pt[4];T[2]+=pt[5];}
-          else{F[0]-=pt[0];F[1]-=pt[1];F[2]-=pt[2];T[0]+=pt[6];T[1]+=pt[7];T[2]+=pt[8];}}
         if(S->pairOn[p]){const double *pf=S->pairF+10*p;
           if(rp==0){FL[0]+=pf[0];FL[1]+=pf[1];FL[2]+=pf[2];TL[0]+=pf[3];TL[1]+=pf[4];TL[2]+=pf[5];}
           else{FL[0]-=pf[0];FL[1]-=pf[1];FL[2]-=pf[2];TL[0]+=pf[6];TL[1]+=pf[7];TL[2]+=pf[8];}
@@ -590,7 +555,7 @@ static Out runT(Sim *S,int nsteps,const Opt *o){Out r=run(S,nsteps,o);
   double *t=trace+6*ntrace++;t[0]=o->t0;t[1]=curPhase;t[2]=r.ke;t[3]=r.gap;t[4]=r.fpist;t[5]=r.maxov;return r;}
 
 /* ---------- parâmetros do caso ---------- */
-typedef struct{int proto,locked,golpes,gsim,gN,gsimN,segOn;double R,H,dt,coat,Vg,M,mass,lam,kfr,eta,coh,mu,escE,gP,escP,gAng,gTg,segK,Vb,muS,hMu,pMu,gT,rollMu,rollG,ktK,etaK,aEta,etaRef,qEta,tRef;}Cfg;
+typedef struct{int proto,locked,golpes,gsim,gN,gsimN,segOn;double R,H,dt,coat,Vg,M,mass,lam,kfr,eta,coh,mu,escE,gP,escP,gAng,gTg,segK,Vb,muS,hMu,pMu,gT,etaK,aEta,etaRef,qEta,tRef;}Cfg;
 typedef struct{double film,tFilm,mu,tB;}MS;
 /* atrito entre pedras pela película de ligante tB (volume de betume / área das pedras, mm): com película fina as pedras se
    tocam quase a seco (μ seco), com película grossa o ligante lubrifica (μ). μ(tB) = μ + (μS − μ) / (1 + (tB/hMu)^pMu); igual ao JS */
@@ -598,8 +563,7 @@ static double muFilm(const Cfg *c,double tB){if(!(c->muS>c->mu)||!(c->hMu>0))ret
 static MS masticSetup(Sim *S,const Cfg *c){
   double Atot=0;for(int i=0;i<S->n;i++)Atot+=S->area[i];double t=c->M*1000/Atot;
   S->film=maxd(c->coat,2*c->lam*t);S->kf=KN*c->kfr;S->lub=0.5*S->film;S->eta=c->eta*1e-3;S->coh=c->coh;double tB=c->Vb*1000/Atot;S->mu=muFilm(c,tB);S->ctR=c->gT/c->dt;
-  S->rollMu=c->rollMu;S->rollR=c->rollG/c->dt;S->kt=c->ktK*S->kf;
-  /* (c) viscosidade pela película de ligante: η_ef = K·ηref·(η/ηref)^α·(tRef/tB)^q; com α = 1 e q = 0 é a de sempre */
+  /* viscosidade pela película de ligante (opção (c), padrão desde 2026-12): η_ef = K·ηref·(η/ηref)^α·(tRef/tB)^q; com α = 1 e q = 0 é a antiga */
   if((c->aEta!=1||c->qEta!=0)&&c->etaK>0&&c->etaRef>0&&tB>0){double eta=c->eta/c->etaK;S->eta=c->etaK*c->etaRef*pow(eta/c->etaRef,c->aEta)*pow(c->tRef/tB,c->qEta)*1e-3;}
   S->gapMin=(c->Vg+c->M)*1000/(PI*c->R*c->R*(1-0.005));
   MS m={S->film,t,S->mu,tB};return m;
@@ -628,7 +592,7 @@ static double lockToH(Sim *S,double H,double dt,double *tt,double gz,double *dH)
 typedef struct{double Hf,Hsolto,Hcomp,dH,maxov,p1t,p1gap,p1gap50,p2t,p2f,p2tEnd;int forced,locked,stalled;double info[11];}Res;
 static Res protoW(Sim *S,const Cfg *c,Rec *rec){
   Res R;memset(&R,0,sizeof R);R.Hsolto=-1;int n=S->n;double dt=c->dt;int chunk=(int)lround(0.005/dt);double area=PI*c->R*c->R/1000,Vsol=c->Vg+c->M;
-  S->film=c->coat;S->kf=KN;S->eta=0;S->coh=0;S->mu=0;S->ctR=0;S->rollMu=0;S->kt=0;
+  S->film=c->coat;S->kf=KN;S->eta=0;S->coh=0;S->mu=0;S->ctR=0;
   double zlo=1e9,zhi=-1e9;for(int i=0;i<n;i++){zlo=mind(zlo,S->pos[3*i+2]-S->brad[i]);zhi=maxd(zhi,S->pos[3*i+2]+S->brad[i]);}
   S->zb=zlo-0.5;S->zp=zhi+0.5;rec->ham=2;
   double mmin=1e9;for(int i=0;i<n;i++)if(S->mass[i]<mmin)mmin=S->mass[i];
@@ -768,7 +732,7 @@ int main(int argc,char **argv){
   int n=rdI(),ntpl=rdI();c.proto=rdI();c.locked=rdI();int seed=rdI();
   c.golpes=rdI();c.gsim=rdI();c.gN=rdI();c.gsimN=rdI();c.segOn=rdI();
   c.R=rdD();c.H=rdD();c.dt=rdD();c.coat=rdD();c.Vg=rdD();c.M=rdD();c.mass=rdD();double rho=rdD();
-  c.lam=rdD();c.kfr=rdD();c.eta=rdD();c.coh=rdD();c.mu=rdD();c.escE=rdD();c.gP=rdD();c.escP=rdD();c.gAng=rdD();c.gTg=rdD();c.segK=rdD();c.Vb=rdD();c.muS=rdD();c.hMu=rdD();c.pMu=rdD();c.gT=rdD();c.rollMu=rdD();c.rollG=rdD();c.ktK=rdD();c.etaK=rdD();c.aEta=rdD();c.etaRef=rdD();c.qEta=rdD();c.tRef=rdD();
+  c.lam=rdD();c.kfr=rdD();c.eta=rdD();c.coh=rdD();c.mu=rdD();c.escE=rdD();c.gP=rdD();c.escP=rdD();c.gAng=rdD();c.gTg=rdD();c.segK=rdD();c.Vb=rdD();c.muS=rdD();c.hMu=rdD();c.pMu=rdD();c.gT=rdD();c.etaK=rdD();c.aEta=rdD();c.etaRef=rdD();c.qEta=rdD();c.tRef=rdD();
   Tpl *tp=xmalloc(sizeof(Tpl)*ntpl);
   for(int t=0;t<ntpl;t++){tp[t].npr=rdI();tp[t].npl=rdI();tp[t].pr=xmalloc(sizeof(double)*3*tp[t].npr);tp[t].pl=xmalloc(sizeof(double)*4*tp[t].npl);
     rdDs(tp[t].pr,3*tp[t].npr);rdDs(tp[t].pl,4*tp[t].npl);tp[t].vol=rdD();rdDs(tp[t].I,3);tp[t].area=rdD();tp[t].rmax=rdD();

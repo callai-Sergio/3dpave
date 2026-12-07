@@ -154,7 +154,8 @@ export function workerMsg(cfg, comp, spec, app) {
     proto: spec.proto ?? 'w', avcMode: spec.avcMode ?? 'travado',
     // replay: saída gravada do mdsim no lugar da física (como o "Abrir resultado" do app); sem MD_NATIVE
     replay: spec.replay, replayNA: spec.replayNA,
-    mastic: Object.assign({ eta, lam: app.MASTIC_PAD.lam, kf: 0.05, coh: 0, mu: app.MASTIC_PAD.mu, muS: app.MASTIC_PAD.muS, hMu: app.MASTIC_PAD.hMu, pMu: app.MASTIC_PAD.pMu, gT: app.MASTIC_PAD.gT, etaK: app.MASTIC_PAD.etaK }, spec.mastic || {}),
+    mastic: Object.assign({ eta, lam: app.MASTIC_PAD.lam, kf: 0.05, coh: 0, mu: app.MASTIC_PAD.mu, muS: app.MASTIC_PAD.muS, hMu: app.MASTIC_PAD.hMu, pMu: app.MASTIC_PAD.pMu, gT: app.MASTIC_PAD.gT, etaK: app.MASTIC_PAD.etaK,
+      aEta: app.MASTIC_PAD.aEta, etaRef: app.MASTIC_PAD.etaRef, qEta: app.MASTIC_PAD.qEta, tRef: app.MASTIC_PAD.tRef }, spec.mastic || {}),
     marshall: Object.assign({ golpes: 75, sim: 0, escE: 0.002 }, spec.marshall || {}),
     gir: Object.assign({ N: 100, sim: 30, P: 600, escP: 0.001, ang: 1.16, Tg: 0.04 }, spec.gir || {}),
   };

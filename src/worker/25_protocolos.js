@@ -50,13 +50,13 @@ function makeRecorder(S,n){
 // quase a seco (μS), com película grossa o ligante lubrifica (μ). μ(tB) = μ + (μS − μ) / (1 + (tB/hMu)^pMu); igual ao C (muFilm)
 function muFilm(mc,tB){const mu=mc.mu??0.1,muS=mc.muS??0,h=mc.hMu??0,p=mc.pMu??4;return muS>mu&&h>0?mu+(muS-mu)/(1+Math.pow(tB/h,p)):mu;}
 function masticSetup(S,comp,cfg){
-  const mc=cfg.mastic||{},lam=mc.lam??0.535;let Atot=0;for(let i=0;i<S.n;i++)Atot+=S.area[i];
+  const mc=cfg.mastic||{},lam=mc.lam??0.55;let Atot=0;for(let i=0;i<S.n;i++)Atot+=S.area[i];
   const t=comp.M*1000/Atot;
   S.film=Math.max(cfg.coat,2*lam*t);S.kf=DEM_KN*(mc.kf??0.05);S.lub=0.5*S.film;
   const tB=(comp.V_bit||0)*1000/Atot;
   S.eta=(mc.eta??20)*1e-3*(mc.etaK??1);
-  // viscosidade pela película de ligante: pouca dependência do ligante (aEta) e muita da espessura tB (qEta); igual ao núcleo C
-  {const aE=mc.aEta??1,qE=mc.qEta??0,eK=mc.etaK??1,eR=mc.etaRef??1;if((aE!==1||qE!==0)&&eK>0&&eR>0&&tB>0){const eta=(mc.eta??20)*eK/eK;S.eta=eK*eR*Math.pow(eta/eR,aE)*Math.pow((mc.tRef??0.25)/tB,qE)*1e-3;}}
+  // viscosidade pela película de ligante (padrão): pouca dependência do ligante (aEta) e muita da espessura tB (qEta); igual ao núcleo C
+  {const aE=mc.aEta??0.2,qE=mc.qEta??2,eK=mc.etaK??1,eR=mc.etaRef??30;if((aE!==1||qE!==0)&&eK>0&&eR>0&&tB>0){const eta=mc.eta??20;S.eta=eK*eR*Math.pow(eta/eR,aE)*Math.pow((mc.tRef??0.25)/tB,qE)*1e-3;}}
   S.coh=mc.coh??0;S.mu=muFilm(mc,tB);S.ctR=(mc.gT??0)/cfg.dt;
   // altura mínima: AVC 0,5% (o mastique, que não está nas partículas do DEM, ocupa o volume M)
   S.gapMin=(comp.V_graudo+comp.M)*1000/(Math.PI*comp.R*comp.R*(1-0.005));

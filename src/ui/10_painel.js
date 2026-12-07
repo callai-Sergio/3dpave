@@ -310,7 +310,7 @@ function workerMsg(cfg,comp){
   return {comp:{R:comp.R,H:comp.H,V:comp.V,mass:comp.mass,m_agg:comp.m_agg,fracoes:comp.fracoes,k250:comp.k250,k1000:comp.k1000,V_void:comp.V_void,M:comp.M,V_graudo:comp.V_graudo,V_bit:comp.V_bit},
     rhoA:cfg.ra,seed:cfg.seed,lib:cfg.lib,bub:cfg.bub,seg:cfg.seg,avc:cfg.avc,voxel:(SIZES[cfg.size]||SIZES.p)[2],dt:2e-5,coat:0.25,
     proto:cfg.proto,avcMode:cfg.avcMode,
-    mastic:{eta:v.etaM,lam:cfg.lam,etaK:cfg.etaK,kf:0.05,coh:0,mu:MASTIC_PAD.mu,muS:MASTIC_PAD.muS,hMu:MASTIC_PAD.hMu,pMu:MASTIC_PAD.pMu,gT:MASTIC_PAD.gT},
+    mastic:{eta:v.etaM,lam:cfg.lam,etaK:cfg.etaK,kf:0.05,coh:0,mu:MASTIC_PAD.mu,muS:MASTIC_PAD.muS,hMu:MASTIC_PAD.hMu,pMu:MASTIC_PAD.pMu,gT:MASTIC_PAD.gT,aEta:MASTIC_PAD.aEta,etaRef:MASTIC_PAD.etaRef,qEta:MASTIC_PAD.qEta,tRef:MASTIC_PAD.tRef},
     marshall:{golpes:cfg.golpes,sim:cfg.gsim,escE:cfg.escE},
     gir:{N:cfg.ngir,sim:cfg.gsimg,P:cfg.press,escP:cfg.escP,ang:cfg.ang,Tg:0.04}};
 }
