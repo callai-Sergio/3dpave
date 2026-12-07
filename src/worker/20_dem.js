@@ -33,7 +33,7 @@ let cand2=new Int32Array(1<<16),candPl2=new Int16Array(4<<16);
   let pg=new Float64Array(1<<12),pd=new Float64Array(6<<12);
   // estado público: placas zb/zp, soquete (hv), película, viscosidade e coesão do mastique, molde inclinado
   const S={n,npr,pos,q,vel,w,mass,brad,area,sc,tpl:tplI,prStart,prW,zb:0,zp:1e4,hv:0,
-    film:0,kf:0,eta:0,lub:0,coh:0,mu:0,tilt:0,phi:0,gapMin:0};
+    film:0,kf:0,eta:0,lub:0,coh:0,mu:0,ctR:0,tilt:0,phi:0,gapMin:0};
 
   function rotations(){
     for(let i=0;i<n;i++){const qw=q[4*i],qx=q[4*i+1],qy=q[4*i+2],qz=q[4*i+3],o=9*i;
@@ -163,7 +163,7 @@ let cand2=new Int32Array(1<<16),candPl2=new Int16Array(4<<16);
     fn-=cn*vn;if(fn<0)fn=0;
     let fx=fn*nx,fy=fn*ny,fz=fn*nz;
     if(S.mu>0&&fn>0){const tx=vx-vn*nx,ty=vy-vn*ny,tz=vz-vn*nz,vt=Math.sqrt(tx*tx+ty*ty+tz*tz);
-      if(vt>1e-9){let ft=cn*vt;if(ft>S.mu*fn)ft=S.mu*fn;ft/=vt;fx-=ft*tx;fy-=ft*ty;fz-=ft*tz;}}
+      if(vt>1e-9){let ft=Math.max(cn,S.ctR*meff)*vt;if(ft>S.mu*fn)ft=S.mu*fn;ft/=vt;fx-=ft*tx;fy-=ft*ty;fz-=ft*tz;}}
     F[3*a]+=fx;F[3*a+1]+=fy;F[3*a+2]+=fz;
     T[3*a]+=ray*fz-raz*fy;T[3*a+1]+=raz*fx-rax*fz;T[3*a+2]+=rax*fy-ray*fx;
     if(b>=0){F[3*b]-=fx;F[3*b+1]-=fy;F[3*b+2]-=fz;T[3*b]-=rby*fz-rbz*fy;T[3*b+1]-=rbz*fx-rbx*fz;T[3*b+2]-=rbx*fy-rby*fx;}

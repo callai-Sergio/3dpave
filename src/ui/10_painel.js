@@ -20,7 +20,7 @@ function composicao(cfg){
   const edges=[...new Set(cfg.grad.map(r=>r.s).filter(s=>s>2).concat([2]))].sort((a,b)=>a-b),fracoes=[];
   for(let i=0;i<edges.length-1;i++){const lo=edges[i],hi=edges[i+1],pct=interp(cfg.grad,hi)-interp(cfg.grad,lo);if(pct>0)fracoes.push([lo,hi,pct]);}
   const dmax=cfg.grad[0].s;
-  return {D,H,R,V,Gmm,Gmb,mass,m_agg,m_bit,p2,m_fino,m_graudo,V_graudo:m_graudo/cfg.ra,M:m_fino/cfg.ra+m_bit/cfg.rb,V_void:V*cfg.avc/100,k250:250/mass,k1000:1000/mass,fracoes,dmax};
+  return {D,H,R,V,Gmm,Gmb,mass,m_agg,m_bit,p2,m_fino,m_graudo,V_graudo:m_graudo/cfg.ra,M:m_fino/cfg.ra+m_bit/cfg.rb,V_bit:m_bit/cfg.rb,V_void:V*cfg.avc/100,k250:250/mass,k1000:1000/mass,fracoes,dmax};
 }
 
 /* ---------- viscosidade do betume e do mastique na compactação ---------- */
@@ -154,6 +154,7 @@ function renderCompaction(st){
   if(C.proto==='marshall')rows.push(['Golpes por face',I.ns<I.golpes?`${I.golpes} (${I.ns} simulados)`:fmt(I.golpes,0)]);
   if(C.proto==='giratorio')rows.push(['Giros',I.ns<I.N?`${I.N} (${I.ns} simulados)`:fmt(I.N,0)]);
   if(I.film!=null)rows.push(['Película de mastique (entre pedras)',fmt(I.film,2)+' mm']);
+  if(I.mu!=null)rows.push(['Atrito entre pedras, μ'+(I.tB!=null?` (película de ligante ${fmt(I.tB,3)} mm)`:''),fmt(I.mu,3)]);
   if(C.Hsolto!=null)rows.push(['Altura solta, após a queda',`${fmt(C.Hsolto,1)} mm · AVC ${fmt(I.AVCsolto,1)}%`]);
   if(C.proto!=='w')rows.push([C.proto==='marshall'?'Altura após os golpes':'Altura após os giros',`${fmt(C.Hcomp,1)} mm · AVC ${fmt(C.AVCcomp,1)}%`]);
   if(C.locked){const e=C.esforco*100;rows.push(['AVC alvo',fmt(cfg.avc,1)+'%'],['Esforço de ajuste',pill(e,e<=10,e<=25,fmt(e,0)+'%')]);}
@@ -164,9 +165,9 @@ function renderCompaction(st){
   // curva AVC × golpe/giro
   const h=C.hist||[];
   if(h.length>1){const W=320,Hh=170,ml=34,mr=8,mt=16,mb=26,area=Math.PI*c.R*c.R/1000,Vs=c.V_graudo+c.M,avc=x=>100*(area*x-Vs)/(area*x);
-    const xs=h.map(p=>p[0]),ys=h.map(p=>avc(p[1])).concat([cfg.avc]),xmax=Math.max(...xs),ymin=Math.max(0,Math.floor(Math.min(...ys)-1)),ymax=Math.ceil(Math.max(...ys)+1);
+    const xs=h.map(p=>p[0]),ys=h.map(p=>avc(p[1])).concat([cfg.avc]),xmax=Math.max(...xs),T=niceTicks(Math.max(0,Math.min(...ys)),Math.max(...ys)),ymin=T.lo,ymax=T.hi;
     const X=x=>ml+x/xmax*(W-ml-mr),Y=y=>mt+(1-(y-ymin)/(ymax-ymin))*(Hh-mt-mb);let g='';
-    for(let k=0;k<=4;k++){const y=ymin+(ymax-ymin)*k/4;g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${ml-5}" y="${Y(y)+3}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmt(y,0)}</text>`;}
+    for(const y of T.ticks){g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${ml-5}" y="${Y(y)+3}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmt(y,T.dec)}</text>`;}
     [0,xmax/2,xmax].forEach((x,i)=>{g+=`<text x="${X(x)}" y="${Hh-8}" text-anchor="${['start','middle','end'][i]}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmt(x,0)}</text>`;});
     if(C.proto==='marshall'){const m=xmax/2;g+=`<line x1="${X(m)}" x2="${X(m)}" y1="${mt}" y2="${Hh-mb}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;}
     g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(cfg.avc)}" y2="${Y(cfg.avc)}" stroke="var(--fg)" stroke-dasharray="4 3"/>`;
@@ -176,8 +177,8 @@ function renderCompaction(st){
   else $('cchart').innerHTML='';
   // perfil vertical (K31): AVC por fatia de altura, da base ao topo
   const p=st.vprofile;if(!p){$('vprof').innerHTML='';return;}
-  const W=320,Hh=150,ml=34,mr=8,mt=16,mb=26,ymax=Math.max(2,Math.ceil(Math.max(...p)/2)*2),xs=i=>ml+(i+0.5)/20*(W-ml-mr),ys=v=>mt+(1-v/ymax)*(Hh-mt-mb);let g='';
-  for(let t=0;t<=ymax+1e-9;t+=ymax/4)g+=`<line x1="${ml}" x2="${W-mr}" y1="${ys(t)}" y2="${ys(t)}" stroke="var(--line)"/><text x="${ml-5}" y="${ys(t)+4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmt(t,0)}</text>`;
+  const W=320,Hh=150,ml=34,mr=8,mt=16,mb=26,T=niceTicks(0,Math.max(...p,st.AVC)),ymax=T.hi,xs=i=>ml+(i+0.5)/20*(W-ml-mr),ys=v=>mt+(1-v/ymax)*(Hh-mt-mb);let g='';
+  for(const t of T.ticks)g+=`<line x1="${ml}" x2="${W-mr}" y1="${ys(t)}" y2="${ys(t)}" stroke="var(--line)"/><text x="${ml-5}" y="${ys(t)+4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmt(t,T.dec)}</text>`;
   g+=`<text x="${ml}" y="${Hh-8}" font-size="10" fill="var(--muted)">base</text><text x="${W-mr}" y="${Hh-8}" text-anchor="end" font-size="10" fill="var(--muted)">topo</text>`;
   const pts=p.map((v,i)=>`${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ');
   g+=`<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/>`+p.map((v,i)=>`<circle cx="${xs(i)}" cy="${ys(v)}" r="2.3" fill="var(--accent)"/>`).join('');
@@ -185,6 +186,13 @@ function renderCompaction(st){
   $('vprof').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Perfil vertical de vazios"><text x="${ml}" y="10" font-size="10" fill="var(--muted)">AVC (%) em 20 fatias da base ao topo</text>${g}</svg>`;
   const face=(p[0]+p[19])/2,core=p.slice(7,13).reduce((a,b)=>a+b,0)/6;
   $('vprof-note').textContent=`Junto às faces: ${fmt(face,1)}% · miolo: ${fmt(core,1)}%. ${face>core?'Mais vazios nas faces, como na tomografia de CPs reais (banheira vertical).':'O miolo tem mais vazios que as faces.'}`;
+}
+// eixo com passos redondos (1, 2, 2,5 ou 5 × 10^k) e as casas decimais que o passo pede, para os rótulos não se repetirem
+function niceTicks(lo,hi,n=4){
+  if(!(hi>lo))hi=lo+1;const raw=(hi-lo)/n,e=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/e,
+    step=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e,a=Math.floor(lo/step+1e-9)*step,b=Math.ceil(hi/step-1e-9)*step,ticks=[];
+  for(let k=0;a+k*step<=b+step*1e-6;k++)ticks.push(+(a+k*step).toFixed(10));
+  return {lo:a,hi:b,ticks,dec:Math.max(0,-Math.floor(Math.log10(step)+1e-9)+(f>2&&f<=2.5?1:0))};
 }
 function renderCalc(){
   const NA=+$('s-NA').value,M=+$('s-M').value,AVC=+$('s-AVC').value;
@@ -299,10 +307,10 @@ function nativoPoll(on){
 // mensagem ao worker (a mesma que o harness de estresse monta em stress/engine.mjs)
 function workerMsg(cfg,comp){
   const v=cfg.proto!=='w'?viscMastic(cfg,comp):{etaM:0};
-  return {comp:{R:comp.R,H:comp.H,V:comp.V,mass:comp.mass,m_agg:comp.m_agg,fracoes:comp.fracoes,k250:comp.k250,k1000:comp.k1000,V_void:comp.V_void,M:comp.M,V_graudo:comp.V_graudo},
+  return {comp:{R:comp.R,H:comp.H,V:comp.V,mass:comp.mass,m_agg:comp.m_agg,fracoes:comp.fracoes,k250:comp.k250,k1000:comp.k1000,V_void:comp.V_void,M:comp.M,V_graudo:comp.V_graudo,V_bit:comp.V_bit},
     rhoA:cfg.ra,seed:cfg.seed,lib:cfg.lib,bub:cfg.bub,seg:cfg.seg,avc:cfg.avc,voxel:(SIZES[cfg.size]||SIZES.p)[2],dt:2e-5,coat:0.25,
     proto:cfg.proto,avcMode:cfg.avcMode,
-    mastic:{eta:v.etaM,lam:cfg.lam,etaK:cfg.etaK,kf:0.05,coh:0,mu:0.1},
+    mastic:{eta:v.etaM,lam:cfg.lam,etaK:cfg.etaK,kf:0.05,coh:0,mu:MASTIC_PAD.mu,muS:MASTIC_PAD.muS,hMu:MASTIC_PAD.hMu,pMu:MASTIC_PAD.pMu,gT:MASTIC_PAD.gT},
     marshall:{golpes:cfg.golpes,sim:cfg.gsim,escE:cfg.escE},
     gir:{N:cfg.ngir,sim:cfg.gsimg,P:cfg.press,escP:cfg.escP,ang:cfg.ang,Tg:0.04}};
 }

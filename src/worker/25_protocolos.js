@@ -46,14 +46,21 @@ function makeRecorder(S,n){
 // película de mastique: o volume M espalhado sobre a área da casca de todos os agregados; a distância de contato entre
 // duas pedras é a soma das duas películas, reduzida por λ (Komaragiri et al. 2021 usaram 0,6) porque parte do mastique
 // fica nos vazios do esqueleto
+// atrito entre pedras pela película de ligante tB (volume de betume / área das pedras, mm): com película fina as pedras se tocam
+// quase a seco (μS), com película grossa o ligante lubrifica (μ). μ(tB) = μ + (μS − μ) / (1 + (tB/hMu)^pMu); igual ao C (muFilm)
+function muFilm(mc,tB){const mu=mc.mu??0.1,muS=mc.muS??0,h=mc.hMu??0,p=mc.pMu??4;return muS>mu&&h>0?mu+(muS-mu)/(1+Math.pow(tB/h,p)):mu;}
 function masticSetup(S,comp,cfg){
   const mc=cfg.mastic||{},lam=mc.lam??0.535;let Atot=0;for(let i=0;i<S.n;i++)Atot+=S.area[i];
   const t=comp.M*1000/Atot;
   S.film=Math.max(cfg.coat,2*lam*t);S.kf=DEM_KN*(mc.kf??0.05);S.lub=0.5*S.film;
-  S.eta=(mc.eta??20)*1e-3*(mc.etaK??1);S.coh=mc.coh??0;S.mu=mc.mu??0.1;
+  const tB=(comp.V_bit||0)*1000/Atot;
+  S.eta=(mc.eta??20)*1e-3*(mc.etaK??1);
+  // viscosidade pela película de ligante: pouca dependência do ligante (aEta) e muita da espessura tB (qEta); igual ao núcleo C
+  {const aE=mc.aEta??1,qE=mc.qEta??0,eK=mc.etaK??1,eR=mc.etaRef??1;if((aE!==1||qE!==0)&&eK>0&&eR>0&&tB>0){const eta=(mc.eta??20)*eK/eK;S.eta=eK*eR*Math.pow(eta/eR,aE)*Math.pow((mc.tRef??0.25)/tB,qE)*1e-3;}}
+  S.coh=mc.coh??0;S.mu=muFilm(mc,tB);S.ctR=(mc.gT??0)/cfg.dt;
   // altura mínima: AVC 0,5% (o mastique, que não está nas partículas do DEM, ocupa o volume M)
   S.gapMin=(comp.V_graudo+comp.M)*1000/(Math.PI*comp.R*comp.R*(1-0.005));
-  return {film:S.film,tFilm:t,Atot};
+  return {film:S.film,tFilm:t,Atot,tB,mu:S.mu};
 }
 
 // altura entre as placas pelo extremo das partículas
@@ -78,7 +85,7 @@ function lockToH(S,H,dt,tt,gz,progress,label){
 function protoW(S,cfg,comp,R,H,rec,r1){
   const n=S.n,dt=cfg.dt,chunk=Math.round(0.005/dt),area=Math.PI*R*R/1000,Vsol=comp.V_graudo+comp.M;
   const avcOf=gap=>100*(area*gap-Vsol)/(area*gap);
-  S.film=cfg.coat;S.kf=DEM_KN;S.eta=0;S.coh=0;S.mu=0;
+  S.film=cfg.coat;S.kf=DEM_KN;S.eta=0;S.coh=0;S.mu=0;S.ctR=0;
   let zlo=1e9,zhi=-1e9;for(let i=0;i<n;i++){zlo=Math.min(zlo,S.pos[3*i+2]-S.brad[i]);zhi=Math.max(zhi,S.pos[3*i+2]+S.brad[i]);}
   S.zb=zlo-0.5;S.zp=zhi+0.5;rec.ham=2;
   let mmin=1e9;for(let i=0;i<n;i++)if(S.mass[i]<mmin)mmin=S.mass[i];
@@ -187,7 +194,7 @@ function protoMarshall(S,cfg,comp,R,H,rec,r1){
   else{S.zb=e.lo;S.zp=e.hi;}
   rec.snap('Corpo de prova compactado',true);
   return {out:adj.out,forced:false,Hf:S.zp-S.zb,hist,locked:cfg.avcMode==='travado',dH:adj.dH,Hsolto,Hcomp:Hgolpes,
-    info:{golpes:nb,ns,v0,Mh,E,film:ms.film,tFilm:ms.tFilm,AVCsolto:avcOf(Hsolto),AVCcomp:avcOf(Hgolpes)}};
+    info:{golpes:nb,ns,v0,Mh,E,film:ms.film,tFilm:ms.tFilm,tB:ms.tB,mu:ms.mu,AVCsolto:avcOf(Hsolto),AVCcomp:avcOf(Hgolpes)}};
 }
 
 // ---------- Giratório (SGC): placa de cima por força constante e molde inclinado girando (Komaragiri: girar o molde, não a placa) ----------
@@ -227,7 +234,7 @@ function protoGiratorio(S,cfg,comp,R,H,rec,r1){
   else{e=heightOf(S);S.zb=e.lo;S.zp=e.hi;}
   rec.snap('Corpo de prova compactado',true);
   return {out:adj.out,forced:false,Hf:S.zp-S.zb,hist,locked:cfg.avcMode==='travado',dH:adj.dH,Hsolto,Hcomp,
-    info:{N,ns,Fp,ang:GC.ang,Tg,film:ms.film,tFilm:ms.tFilm,AVCsolto:avcOf(Hsolto),AVCcomp:avcOf(Hcomp)}};
+    info:{N,ns,Fp,ang:GC.ang,Tg,film:ms.film,tFilm:ms.tFilm,tB:ms.tB,mu:ms.mu,AVCsolto:avcOf(Hsolto),AVCcomp:avcOf(Hcomp)}};
 }
 
 function compactar(cfg,P,lib,NA,comp){

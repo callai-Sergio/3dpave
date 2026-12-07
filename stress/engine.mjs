@@ -54,7 +54,7 @@ function patch(src, find, repl, label) {
 
 // The worker reads hooks from __probe (stage timer, sim handle, end of phases, settled state); no text splices needed.
 
-const MAIN_DECLS = ['GRADLIB', 'DEFAULT_CURVE', 'DEFAULTS', 'WMIX', 'FINES', 'TYPE_RANGE', 'midOf', 'wGradation', 'interp', 'SIZES', 'H_GIR', 'composicao', 'AVTS', 'TREF', 'etaBinder', 'tRef', 'viscMastic'];
+const MAIN_DECLS = ['GRADLIB', 'DEFAULT_CURVE', 'DEFAULTS', 'WMIX', 'FINES', 'TYPE_RANGE', 'midOf', 'wGradation', 'interp', 'SIZES', 'H_GIR', 'composicao', 'AVTS', 'TREF', 'etaBinder', 'tRef', 'viscMastic', 'MASTIC_PAD'];
 
 let cached = null;
 export function loadApp(htmlPath = APP_HTML) {
@@ -67,7 +67,7 @@ export function loadApp(htmlPath = APP_HTML) {
   const main = html.slice(mainStart);
   let decls = MAIN_DECLS.map(n => extractDecl(main, n)).join('\n');
   // composicao() already honours cfg.mass / cfg.D (mass and mould overrides for the extreme-specimen probes)
-  const helpers = new Function(decls + '\n;return {GRADLIB,DEFAULT_CURVE,DEFAULTS,WMIX,midOf,wGradation,interp,SIZES,composicao,etaBinder,tRef,viscMastic};')();
+  const helpers = new Function(decls + '\n;return {GRADLIB,DEFAULT_CURVE,DEFAULTS,WMIX,midOf,wGradation,interp,SIZES,composicao,etaBinder,tRef,viscMastic,MASTIC_PAD};')();
   cached = { htmlPath, makeRunAll, ...helpers };
   return cached;
 }
@@ -148,13 +148,13 @@ export function workerMsg(cfg, comp, spec, app) {
   const eta = app.viscMastic(Object.assign({}, cfg, { temp }), comp).etaM;
   return {
     comp: { R: comp.R, H: comp.H, V: comp.V, mass: comp.mass, m_agg: comp.m_agg, fracoes: comp.fracoes, k250: comp.k250, k1000: comp.k1000,
-      V_void: comp.V_void, M: comp.M, V_graudo: comp.V_graudo },
+      V_void: comp.V_void, M: comp.M, V_graudo: comp.V_graudo, V_bit: comp.V_bit },
     rhoA: cfg.ra, seed: cfg.seed, lib: cfg.lib, bub: cfg.bub, seg: cfg.seg, avc: cfg.avc,
     voxel: spec.voxel ?? (app.SIZES[cfg.size] || app.SIZES.p)[2], dt: spec.dt ?? 2e-5, coat: spec.coat ?? 0.25,
     proto: spec.proto ?? 'w', avcMode: spec.avcMode ?? 'travado',
     // replay: saída gravada do mdsim no lugar da física (como o "Abrir resultado" do app); sem MD_NATIVE
     replay: spec.replay, replayNA: spec.replayNA,
-    mastic: Object.assign({ eta, lam: 0.535, kf: 0.05, coh: 0, mu: 0.1, etaK: 1 }, spec.mastic || {}),
+    mastic: Object.assign({ eta, lam: app.MASTIC_PAD.lam, kf: 0.05, coh: 0, mu: app.MASTIC_PAD.mu, muS: app.MASTIC_PAD.muS, hMu: app.MASTIC_PAD.hMu, pMu: app.MASTIC_PAD.pMu, gT: app.MASTIC_PAD.gT, etaK: app.MASTIC_PAD.etaK }, spec.mastic || {}),
     marshall: Object.assign({ golpes: 75, sim: 0, escE: 0.002 }, spec.marshall || {}),
     gir: Object.assign({ N: 100, sim: 30, P: 600, escP: 0.001, ang: 1.16, Tg: 0.04 }, spec.gir || {}),
   };
