@@ -1009,6 +1009,7 @@ function makeRecorder(S,n){
 // fica nos vazios do esqueleto
 // atrito entre pedras pela película de ligante tB (volume de betume / área das pedras, mm): com película fina as pedras se tocam
 // quase a seco (μS), com película grossa o ligante lubrifica (μ). μ(tB) = μ + (μS − μ) / (1 + (tB/hMu)^pMu); igual ao C (muFilm)
+// teto físico de μS: 0,50 (Feng et al. 2026, Powder Technol. 469:121771, basalto SMA-11 seco, bloco rígido: μ pedra-pedra 0,50, rolamento 0,36, μ pedra-parede 0,30)
 function muFilm(mc,tB){const mu=mc.mu??0.1,muS=mc.muS??0,h=mc.hMu??0,p=mc.pMu??4;return muS>mu&&h>0?mu+(muS-mu)/(1+Math.pow(tB/h,p)):mu;}
 function masticSetup(S,comp,cfg){
   const mc=cfg.mastic||{},lam=mc.lam??0.55;let Atot=0;for(let i=0;i<S.n;i++)Atot+=S.area[i];
@@ -1686,6 +1687,8 @@ const DEFAULT_CURVE='BR_DNIT031-2024_C-12,5';
 const DEFAULTS={pb:5.5,avc:4.0,ra:2.70,rb:1.04,lib:'WL',seed:2024};
 // mastique calibrado (melhorias/HANDOFF.md): λ da película, fator de viscosidade, atrito entre pedras μ(tB) pela película de ligante
 // e viscosidade pela película de ligante (opção (c), validada em 2026-12-02): η_ef = etaK·etaRef·(η/etaRef)^aEta·(tRef/tB)^qEta
+// μS (atrito com película fina, hoje desligado: muS 0): ao ligar, usar no máximo 0,50, o valor de pedra seca e fria
+// (Feng et al. 2026, Powder Technol. 469:121771, basalto SMA-11 seco, bloco rígido: μ pedra-pedra 0,50, rolamento 0,36, μ pedra-parede 0,30); com ligante quente o atrito real fica abaixo disso
 const MASTIC_PAD={lam:0.55,etaK:1,mu:0.1,muS:0,hMu:0,pMu:4,gT:0,aEta:0.2,etaRef:30,qEta:2,tRef:0.25};
 // [W] Tabela 1 e Tabela 3: [pedra, 20,14,10,6,4(pó), fíler, betume, AVC, B, BSc, BSh, NA, M]
 const WMIX=[

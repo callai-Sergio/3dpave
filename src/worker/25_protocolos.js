@@ -48,6 +48,7 @@ function makeRecorder(S,n){
 // fica nos vazios do esqueleto
 // atrito entre pedras pela película de ligante tB (volume de betume / área das pedras, mm): com película fina as pedras se tocam
 // quase a seco (μS), com película grossa o ligante lubrifica (μ). μ(tB) = μ + (μS − μ) / (1 + (tB/hMu)^pMu); igual ao C (muFilm)
+// teto físico de μS: 0,50 (Feng et al. 2026, Powder Technol. 469:121771, basalto SMA-11 seco, bloco rígido: μ pedra-pedra 0,50, rolamento 0,36, μ pedra-parede 0,30)
 function muFilm(mc,tB){const mu=mc.mu??0.1,muS=mc.muS??0,h=mc.hMu??0,p=mc.pMu??4;return muS>mu&&h>0?mu+(muS-mu)/(1+Math.pow(tB/h,p)):mu;}
 function masticSetup(S,comp,cfg){
   const mc=cfg.mastic||{},lam=mc.lam??0.55;let Atot=0;for(let i=0;i<S.n;i++)Atot+=S.area[i];

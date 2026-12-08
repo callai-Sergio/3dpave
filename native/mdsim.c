@@ -559,6 +559,7 @@ typedef struct{int proto,locked,golpes,gsim,gN,gsimN,segOn;double R,H,dt,coat,Vg
 typedef struct{double film,tFilm,mu,tB;}MS;
 /* atrito entre pedras pela película de ligante tB (volume de betume / área das pedras, mm): com película fina as pedras se
    tocam quase a seco (μ seco), com película grossa o ligante lubrifica (μ). μ(tB) = μ + (μS − μ) / (1 + (tB/hMu)^pMu); igual ao JS */
+/* teto físico de μS: 0,50 (Feng et al. 2026, Powder Technol. 469:121771, basalto SMA-11 seco, bloco rígido: μ pedra-pedra 0,50, rolamento 0,36, μ pedra-parede 0,30) */
 static double muFilm(const Cfg *c,double tB){if(!(c->muS>c->mu)||!(c->hMu>0))return c->mu;return c->mu+(c->muS-c->mu)/(1+pow(tB/c->hMu,c->pMu));}
 static MS masticSetup(Sim *S,const Cfg *c){
   double Atot=0;for(int i=0;i<S->n;i++)Atot+=S->area[i];double t=c->M*1000/Atot;
