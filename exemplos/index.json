@@ -4,65 +4,65 @@
   "nome": "Marshall 1200 g · CA DNIT 031 faixa C",
   "nota": "Marshall, 75 golpes por face",
   "arquivo": "marshall-dnit-c125.mdres.gz",
-  "tDem": 392.188,
+  "tDem": 336.077,
   "threads": 16,
-  "avc": 4.753557191962417,
+  "avc": 4.6504444655917885,
   "na": 2827,
-  "bytes": 16538834
+  "bytes": 6949954
  },
  {
   "id": "marshall-de-ac11ds",
   "nome": "Marshall 1200 g · AC 11 D S (TL Asphalt-StB 07/13)",
-  "nota": "Marshall, 75 golpes por face",
+  "nota": "Marshall, 2 × 50 golpes (TP Asphalt-StB)",
   "arquivo": "marshall-de-ac11ds.mdres.gz",
-  "tDem": 340.619,
+  "tDem": 213.496,
   "threads": 16,
-  "avc": 2.1617439670170966,
+  "avc": 4.181767339865409,
   "na": 2512,
-  "bytes": 13891190
+  "bytes": 4568160
  },
  {
   "id": "marshall-de-sma11s",
   "nome": "Marshall 1200 g · SMA 11 S (TL Asphalt-StB 07/13)",
-  "nota": "Marshall, 75 golpes por face",
+  "nota": "Marshall, 2 × 50 golpes (TP Asphalt-StB)",
   "arquivo": "marshall-de-sma11s.mdres.gz",
-  "tDem": 174.538,
+  "tDem": 111.708,
   "threads": 16,
-  "avc": 7.438372999364004,
+  "avc": 14.952505566952464,
   "na": 1611,
-  "bytes": 9164015
+  "bytes": 2949872
  },
  {
   "id": "marshall-de-pa11",
   "nome": "Marshall 1200 g · PA 11 drenante (TL Asphalt-StB 07/13)",
-  "nota": "Marshall, 75 golpes por face",
+  "nota": "Marshall, 2 × 50 golpes (TP Asphalt-StB)",
   "arquivo": "marshall-de-pa11.mdres.gz",
-  "tDem": 63.847,
+  "tDem": 50.167,
   "threads": 16,
-  "avc": 21.474810892121923,
+  "avc": 26.797045729505886,
   "na": 655,
-  "bytes": 3715970
+  "bytes": 1272824
  },
  {
   "id": "giratorio-us-m323-190",
   "nome": "Giratório Ø150 · Superpave 19,0 mm (AASHTO M 323)",
   "nota": "Giratório, 100 giros (30 simulados)",
   "arquivo": "giratorio-us-m323-190.mdres.gz",
-  "tDem": 290.012,
+  "tDem": 231.685,
   "threads": 16,
-  "avc": 6.444549249334972,
+  "avc": 4.38137152573873,
   "na": 3456,
-  "bytes": 19440628
+  "bytes": 9023743
  },
  {
   "id": "giratorio-us-m323-125",
   "nome": "Giratório Ø150 · Superpave 12,5 mm (AASHTO M 323)",
   "nota": "Giratório, 100 giros (30 simulados)",
   "arquivo": "giratorio-us-m323-125.mdres.gz",
-  "tDem": 499.48,
+  "tDem": 420.946,
   "threads": 16,
-  "avc": 6.992942876194711,
+  "avc": 5.570327753608779,
   "na": 5794,
-  "bytes": 17862849
+  "bytes": 15103257
  }
 ]
