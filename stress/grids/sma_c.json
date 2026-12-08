@@ -1,0 +1,5 @@
+{
+ "name": "SMA 11 S com a opção (c): sensibilidade a Pb e golpes (norma: AVC ~3 %)",
+ "base": {"size": "m", "mass": 1200, "proto": "marshall", "avcMode": "livre", "curve": "DE_TL0713_SMA11S", "avc": 3.0, "temp": 150, "bub": {"mode": "auto", "B": 40, "BScmm": 1.0, "BSh": 1.5}},
+ "factors": {"pb": [6.6, 7.0, 7.5], "marshall": [{"golpes": 50}, {"golpes": 75}], "seed": [2024, 2025]}
+}
