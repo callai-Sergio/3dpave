@@ -24,13 +24,13 @@
  {
   "id": "marshall-de-sma11s",
   "nome": "Marshall 1200 g · SMA 11 S (TL Asphalt-StB 07/13)",
-  "nota": "Marshall, 75 golpes por face",
+  "nota": "Marshall, 2 × 50 golpes (TP Asphalt-StB)",
   "arquivo": "marshall-de-sma11s.mdres.gz",
-  "tDem": 174.538,
+  "tDem": 112.093,
   "threads": 16,
-  "avc": 7.438372999364004,
-  "na": 1611,
-  "bytes": 9164015
+  "avc": 4.407878132026891,
+  "na": 1554,
+  "bytes": 3038715
  },
  {
   "id": "marshall-de-pa11",
