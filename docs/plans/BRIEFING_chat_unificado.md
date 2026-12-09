@@ -24,7 +24,7 @@ Cada um roda em dois modos de AVC: **travado** (mede o esforço de ajuste) e **l
 ## 3. Regras de trabalho
 - Antes de mudança grande: apresentar o plano e esperar o OK.
 - Confirmar antes de qualquer ação irreversível.
-- **Servidor compartilhado** (`ssh vid1` = `sergio@137.226.169.235:/data/callai/workspace/3dpave`, com ~30 usuários e carga 60–130):
+- **Servidor compartilhado** (`ssh vid1`, pasta `/data/callai/workspace/3dpave`, com ~30 usuários e carga 60–130):
   - usar no máximo ~32 núcleos;
   - não instalar nada lá sem perguntar.
 - Responder em português.

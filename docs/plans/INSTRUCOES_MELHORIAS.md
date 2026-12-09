@@ -73,11 +73,11 @@ O plano foi escrito com 78 casos; estes são os números finais.
 
 ## 6. Rodar grades longas no servidor vid1
 
-- **Servidor:** `sergio@137.226.169.235` (videolabor-01), 96 núcleos, 125 GB. É compartilhado e costuma ter carga ~80, então use `--jobs 10`.
-- **Enviar e rodar:** `bash stress/server/deploy.sh sergio@137.226.169.235` (Git Bash no PC). Ele copia o app e o `stress/` para `/data/callai/workspace/3dpave_stress` e chama `server_run.sh`.
+- **Servidor:** `vid1` (videolabor-01; atalho no `~/.ssh/config`), 96 núcleos, 125 GB. É compartilhado e costuma ter carga ~80, então use `--jobs 10`.
+- **Enviar e rodar:** `bash stress/server/deploy.sh vid1` (Git Bash no PC). Ele copia o app e o `stress/` para `/data/callai/workspace/3dpave_stress` e chama `server_run.sh`.
 - **Atenção ao `server_run.sh`:** a versão do PC ainda não fixa o Node 24. No vid1 ela foi corrigida à mão para usar `.node/bin/node` (v24.11.1). O deploy sobrescreve essa correção. Antes do próximo deploy, aplique a mesma mudança no `stress/server/server_run.sh` do PC: preferir `.node/bin/node` quando existir, e baixar v24.11.1 em vez de v22.11.0.
-- **Acompanhar:** `ssh sergio@137.226.169.235 'bash /data/callai/workspace/3dpave_stress/stress/server/status.sh screening'`.
-- **Trazer os resultados:** `bash stress/server/fetch.sh sergio@137.226.169.235` (vão para `stress/results/server/`).
+- **Acompanhar:** `ssh vid1 'bash /data/callai/workspace/3dpave_stress/stress/server/status.sh screening'`.
+- **Trazer os resultados:** `bash stress/server/fetch.sh vid1` (vão para `stress/results/server/`).
 - **Perfil vertical fino:** `analise_perfil_vertical/vprof.mjs` e `analyze.mjs` (no vid1, ao lado do deploy) rodam um caso e dão o perfil por fatia. Bons para medir P1 antes de K31 existir no app.
 
 ## 7. Entregáveis
