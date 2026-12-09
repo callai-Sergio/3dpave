@@ -85,7 +85,7 @@ typedef struct{
   PBuf *pbuf;int npbuf;                                 /* blocos de pares por faixa de partículas (S2f) */
   double *pairF,*pairG,*pairD;int capPairF;unsigned char *pairOn; /* por par: lubrificação fA[3], tA[3], tB[3], c; menor g; ponto+normal; pairOn = com lubrificação (S2c) */
   int candStale,built;double pairRange,builtRange;int lastKick;Rng rk;
-  double zb,zp,hv,vs,film,kf,eta,lub,coh,mu,tilt,phi,gapMin;long vcap;
+  double zb,zp,hv,vs,film,kf,eta,lub,coh,mu,ctR,tilt,phi,gapMin;long vcap;
 }Sim;
 
 typedef struct{double dt,gd,gz,vp,gapT,fbn,t0;int kick;double kf_,kper,kdur;int hasVt,hasVb;double vt,vb;
@@ -343,7 +343,7 @@ static double springRec(const Sim *S,int a,int b,double x,double y,double z,doub
   double cn=2*ZETA*sqrt(meff*k);fn-=cn*vn;if(fn<0)fn=0;
   double fx=fn*nx,fy=fn*ny,fz=fn*nz;
   if(S->mu>0&&fn>0){double tx=v[0]-vn*nx,ty=v[1]-vn*ny,tz=v[2]-vn*nz,vt=sqrt(tx*tx+ty*ty+tz*tz);
-    if(vt>1e-9){double ft=cn*vt;if(ft>S->mu*fn)ft=S->mu*fn;ft/=vt;fx-=ft*tx;fy-=ft*ty;fz-=ft*tz;}}
+    if(vt>1e-9){double ft=maxd(cn,S->ctR*meff)*vt;if(ft>S->mu*fn)ft=S->mu*fn;ft/=vt;fx-=ft*tx;fy-=ft*ty;fz-=ft*tz;}}
   f[0]=fx;f[1]=fy;f[2]=fz;
   ta[0]=ra[1]*fz-ra[2]*fy;ta[1]=ra[2]*fx-ra[0]*fz;ta[2]=ra[0]*fy-ra[1]*fx;
   if(b>=0){tb[0]=-(rb[1]*fz-rb[2]*fy);tb[1]=-(rb[2]*fx-rb[0]*fz);tb[2]=-(rb[0]*fy-rb[1]*fx);}
@@ -555,13 +555,19 @@ static Out runT(Sim *S,int nsteps,const Opt *o){Out r=run(S,nsteps,o);
   double *t=trace+6*ntrace++;t[0]=o->t0;t[1]=curPhase;t[2]=r.ke;t[3]=r.gap;t[4]=r.fpist;t[5]=r.maxov;return r;}
 
 /* ---------- parâmetros do caso ---------- */
-typedef struct{int proto,locked,golpes,gsim,gN,gsimN,segOn;double R,H,dt,coat,Vg,M,mass,lam,kfr,eta,coh,mu,escE,gP,escP,gAng,gTg,segK;}Cfg;
-typedef struct{double film,tFilm;}MS;
+typedef struct{int proto,locked,golpes,gsim,gN,gsimN,segOn;double R,H,dt,coat,Vg,M,mass,lam,kfr,eta,coh,mu,escE,gP,escP,gAng,gTg,segK,Vb,muS,hMu,pMu,gT,etaK,aEta,etaRef,qEta,tRef;}Cfg;
+typedef struct{double film,tFilm,mu,tB;}MS;
+/* atrito entre pedras pela película de ligante tB (volume de betume / área das pedras, mm): com película fina as pedras se
+   tocam quase a seco (μ seco), com película grossa o ligante lubrifica (μ). μ(tB) = μ + (μS − μ) / (1 + (tB/hMu)^pMu); igual ao JS */
+/* teto físico de μS: 0,50 (Feng et al. 2026, Powder Technol. 469:121771, basalto SMA-11 seco, bloco rígido: μ pedra-pedra 0,50, rolamento 0,36, μ pedra-parede 0,30) */
+static double muFilm(const Cfg *c,double tB){if(!(c->muS>c->mu)||!(c->hMu>0))return c->mu;return c->mu+(c->muS-c->mu)/(1+pow(tB/c->hMu,c->pMu));}
 static MS masticSetup(Sim *S,const Cfg *c){
   double Atot=0;for(int i=0;i<S->n;i++)Atot+=S->area[i];double t=c->M*1000/Atot;
-  S->film=maxd(c->coat,2*c->lam*t);S->kf=KN*c->kfr;S->lub=0.5*S->film;S->eta=c->eta*1e-3;S->coh=c->coh;S->mu=c->mu;
+  S->film=maxd(c->coat,2*c->lam*t);S->kf=KN*c->kfr;S->lub=0.5*S->film;S->eta=c->eta*1e-3;S->coh=c->coh;double tB=c->Vb*1000/Atot;S->mu=muFilm(c,tB);S->ctR=c->gT/c->dt;
+  /* viscosidade pela película de ligante (opção (c), padrão desde 2026-12): η_ef = K·ηref·(η/ηref)^α·(tRef/tB)^q; com α = 1 e q = 0 é a antiga */
+  if((c->aEta!=1||c->qEta!=0)&&c->etaK>0&&c->etaRef>0&&tB>0){double eta=c->eta/c->etaK;S->eta=c->etaK*c->etaRef*pow(eta/c->etaRef,c->aEta)*pow(c->tRef/tB,c->qEta)*1e-3;}
   S->gapMin=(c->Vg+c->M)*1000/(PI*c->R*c->R*(1-0.005));
-  MS m={S->film,t};return m;
+  MS m={S->film,t,S->mu,tB};return m;
 }
 static void heightOf(Sim *S,double *lo,double *hi,double *H){extent(S,lo,hi);*H=*hi-*lo;}
 static double avcOf(const Cfg *c,double h){double area=PI*c->R*c->R/1000,Vs=c->Vg+c->M;return 100*(area*h-Vs)/(area*h);}
@@ -584,10 +590,10 @@ static double lockToH(Sim *S,double H,double dt,double *tt,double gz,double *dH)
 }
 
 /* [W]: mistura sem gravidade, pistões até AVC 50% e força crescente até o AVC alvo */
-typedef struct{double Hf,Hsolto,Hcomp,dH,maxov,p1t,p1gap,p1gap50,p2t,p2f,p2tEnd;int forced,locked,stalled;double info[10];}Res;
+typedef struct{double Hf,Hsolto,Hcomp,dH,maxov,p1t,p1gap,p1gap50,p2t,p2f,p2tEnd;int forced,locked,stalled;double info[11];}Res;
 static Res protoW(Sim *S,const Cfg *c,Rec *rec){
   Res R;memset(&R,0,sizeof R);R.Hsolto=-1;int n=S->n;double dt=c->dt;int chunk=(int)lround(0.005/dt);double area=PI*c->R*c->R/1000,Vsol=c->Vg+c->M;
-  S->film=c->coat;S->kf=KN;S->eta=0;S->coh=0;S->mu=0;
+  S->film=c->coat;S->kf=KN;S->eta=0;S->coh=0;S->mu=0;S->ctR=0;
   double zlo=1e9,zhi=-1e9;for(int i=0;i<n;i++){zlo=mind(zlo,S->pos[3*i+2]-S->brad[i]);zhi=maxd(zhi,S->pos[3*i+2]+S->brad[i]);}
   S->zb=zlo-0.5;S->zp=zhi+0.5;rec->ham=2;
   double mmin=1e9;for(int i=0;i<n;i++)if(S->mass[i]<mmin)mmin=S->mass[i];
@@ -671,7 +677,7 @@ static Res protoMarshall(Sim *S,const Cfg *c,Rec *rec){
   if(c->locked){R.maxov=lockToH(S,c->H,dt,&tt,-G_MM,&R.dH);}else{S->zb=lo;S->zp=hi;}
   recSnap(rec,S,"Corpo de prova compactado",1);
   R.Hf=S->zp-S->zb;R.Hsolto=Hsolto;R.Hcomp=Hg;R.locked=c->locked;
-  R.info[0]=nb;R.info[1]=ns;R.info[2]=v0;R.info[3]=Mh;R.info[4]=E;R.info[5]=ms.film;R.info[6]=ms.tFilm;R.info[7]=avcOf(c,Hsolto);R.info[8]=avcOf(c,Hg);
+  R.info[0]=nb;R.info[1]=ns;R.info[2]=v0;R.info[3]=Mh;R.info[4]=E;R.info[5]=ms.film;R.info[6]=ms.tFilm;R.info[7]=avcOf(c,Hsolto);R.info[8]=avcOf(c,Hg);R.info[9]=ms.mu;R.info[10]=ms.tB;
   return R;
 }
 
@@ -705,7 +711,7 @@ static Res protoGiratorio(Sim *S,const Cfg *c,Rec *rec){
   if(c->locked){R.maxov=lockToH(S,c->H,dt,&tt,-G_MM,&R.dH);}else{heightOf(S,&lo,&hi,&Hh);S->zb=lo;S->zp=hi;}
   recSnap(rec,S,"Corpo de prova compactado",1);
   R.Hf=S->zp-S->zb;R.Hsolto=Hsolto;R.Hcomp=Hc;R.locked=c->locked;
-  R.info[0]=N;R.info[1]=ns;R.info[2]=Fp;R.info[3]=c->gAng;R.info[4]=c->gTg;R.info[5]=ms.film;R.info[6]=ms.tFilm;R.info[7]=avcOf(c,Hsolto);R.info[8]=avcOf(c,Hc);
+  R.info[0]=N;R.info[1]=ns;R.info[2]=Fp;R.info[3]=c->gAng;R.info[4]=c->gTg;R.info[5]=ms.film;R.info[6]=ms.tFilm;R.info[7]=avcOf(c,Hsolto);R.info[8]=avcOf(c,Hc);R.info[9]=ms.mu;R.info[10]=ms.tB;
   return R;
 }
 
@@ -727,7 +733,7 @@ int main(int argc,char **argv){
   int n=rdI(),ntpl=rdI();c.proto=rdI();c.locked=rdI();int seed=rdI();
   c.golpes=rdI();c.gsim=rdI();c.gN=rdI();c.gsimN=rdI();c.segOn=rdI();
   c.R=rdD();c.H=rdD();c.dt=rdD();c.coat=rdD();c.Vg=rdD();c.M=rdD();c.mass=rdD();double rho=rdD();
-  c.lam=rdD();c.kfr=rdD();c.eta=rdD();c.coh=rdD();c.mu=rdD();c.escE=rdD();c.gP=rdD();c.escP=rdD();c.gAng=rdD();c.gTg=rdD();c.segK=rdD();
+  c.lam=rdD();c.kfr=rdD();c.eta=rdD();c.coh=rdD();c.mu=rdD();c.escE=rdD();c.gP=rdD();c.escP=rdD();c.gAng=rdD();c.gTg=rdD();c.segK=rdD();c.Vb=rdD();c.muS=rdD();c.hMu=rdD();c.pMu=rdD();c.gT=rdD();c.etaK=rdD();c.aEta=rdD();c.etaRef=rdD();c.qEta=rdD();c.tRef=rdD();
   Tpl *tp=xmalloc(sizeof(Tpl)*ntpl);
   for(int t=0;t<ntpl;t++){tp[t].npr=rdI();tp[t].npl=rdI();tp[t].pr=xmalloc(sizeof(double)*3*tp[t].npr);tp[t].pl=xmalloc(sizeof(double)*4*tp[t].npl);
     rdDs(tp[t].pr,3*tp[t].npr);rdDs(tp[t].pl,4*tp[t].npl);tp[t].vol=rdD();rdDs(tp[t].I,3);tp[t].area=rdD();tp[t].rmax=rdD();
@@ -789,7 +795,7 @@ int main(int argc,char **argv){
     1,
 #endif
     R.p1t,R.p1gap,R.p1gap50,R.p2t,R.p2f,R.p2tEnd,P.max,P.maxAbs,P.p99,P.nPairs,P.nBad);
-  for(int k=0;k<9;k++)L+=sprintf(js+L,"%s%.17g",k?",":"",R.info[k]);
+  for(int k=0;k<11;k++)L+=sprintf(js+L,"%s%.17g",k?",":"",R.info[k]);
   L+=sprintf(js+L,"],\"txt\":[");
   for(int k=0;k<rec.nf;k++){L+=sprintf(js+L,"%s\"%s\"",k?",":"",rec.txt[k]);}
   L+=sprintf(js+L,"]}");

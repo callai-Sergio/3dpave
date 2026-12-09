@@ -12,8 +12,10 @@ function nativeInput(cfg,comp,lib,Ps,pos,q){
     mh.golpes??75,mh.sim??0,gi.N??100,gi.sim??0,seg.on?1:0]);
   // o mdsim usa este campo só para o soquete do Marshall (Mh e E): vai a massa de referência do soquete (25_protocolos.js)
   F64([comp.R,comp.H,cfg.dt,cfg.coat,comp.V_graudo,comp.M,massaSoquete(comp),cfg.rhoA*1e-6,
-    mc.lam??0.535,mc.kf??0.05,(mc.eta??20)*(mc.etaK??1),mc.coh??0,mc.mu??0.1,
-    mh.escE??0.002,gi.P??600,gi.escP??0.001,gi.ang??1.16,gi.Tg??0.04,seg.k??0]);
+    mc.lam??0.55,mc.kf??0.05,(mc.eta??20)*(mc.etaK??1),mc.coh??0,mc.mu??0.1,
+    mh.escE??0.002,gi.P??600,gi.escP??0.001,gi.ang??1.16,gi.Tg??0.04,seg.k??0,comp.V_bit||0,mc.muS??0,mc.hMu??0,mc.pMu??4,mc.gT??0,
+    // viscosidade pela película de ligante (padrão; igual ao 25_protocolos.js)
+    mc.etaK??1,mc.aEta??0.2,mc.etaRef??30,mc.qEta??2,mc.tRef??0.25]);
   for(const t of lib){I32([t.pr.length/3,t.pl.length/4]);F64(t.pr);F64(t.pl);F64([t.vol,...t.I.map(Math.abs),t.area,t.rmax]);}
   I32(Ps.tpl);F64(Ps.sc);F64(pos);F64(q);
   let len=0;for(const p of parts)len+=p.byteLength;
@@ -52,8 +54,8 @@ function compactarNativo(cfg,P,lib,NA,comp,send,probe){
     probe.zb=0;probe.zp=H.zp;probe.maxovEnd=H.maxov;
   }
   const I=H.info;
-  const info=proto==='marshall'?{golpes:I[0],ns:I[1],v0:I[2],Mh:I[3],E:I[4],film:I[5],tFilm:I[6],AVCsolto:I[7],AVCcomp:I[8]}
-    :proto==='giratorio'?{N:I[0],ns:I[1],Fp:I[2],ang:I[3],Tg:I[4],film:I[5],tFilm:I[6],AVCsolto:I[7],AVCcomp:I[8]}:null;
+  const info=proto==='marshall'?{golpes:I[0],ns:I[1],v0:I[2],Mh:I[3],E:I[4],film:I[5],tFilm:I[6],AVCsolto:I[7],AVCcomp:I[8],mu:I[9],tB:I[10]}
+    :proto==='giratorio'?{N:I[0],ns:I[1],Fp:I[2],ang:I[3],Tg:I[4],film:I[5],tFilm:I[6],AVCsolto:I[7],AVCcomp:I[8],mu:I[9],tB:I[10]}:null;
   return {S,Ps,n,out:{maxov:H.maxov},forced:!!H.forced,stalled:!!H.stalled,Hf:H.Hf,hist:H.hist,locked:!!H.locked,dH:H.dH,
     Hsolto:H.Hsolto>=0&&proto!=='w'?H.Hsolto:undefined,Hcomp:H.Hcomp,info,anim:H.anim,raised,pen:H.pen,motor:{nome:'C',threads:H.threads},rawOut};
 }
