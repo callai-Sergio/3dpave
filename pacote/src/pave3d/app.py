@@ -30,10 +30,41 @@ CURVAS = os.path.join(DADOS, 'minhas_curvas.json')
 # Threads do mdsim: variável MD_THREADS manda; sem ela, ~60 % dos processadores lógicos. Em CPUs híbridas (ex.: i7-1370P, 20 lógicos
 # com 8 núcleos de eficiência) usar todos faz o cálculo esperar os núcleos lentos; PA 8 levou >66 min no PC (171 s no vid1 com 16).
 _LOG = os.cpu_count() or 1
+
+
+def nucleos_desempenho():
+    """Núcleos físicos de desempenho (P) numa CPU híbrida do Windows; None se não for híbrida ou sem a informação.
+    GetLogicalProcessorInformationEx(RelationProcessorCore): um registro por núcleo físico, com EfficiencyClass no
+    byte 9 (maior = mais rápido). Com uma thread por núcleo P, nenhuma espera pelos núcleos de eficiência (A1)."""
+    if os.name != 'nt':
+        return None
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        n = ctypes.c_ulong(0)
+        k32.GetLogicalProcessorInformationEx(0, None, ctypes.byref(n))
+        buf = ctypes.create_string_buffer(n.value)
+        if not k32.GetLogicalProcessorInformationEx(0, buf, ctypes.byref(n)):
+            return None
+        classes, off = [], 0
+        while off + 10 <= n.value:
+            tam = int.from_bytes(buf.raw[off + 4:off + 8], 'little')
+            if tam <= 0:
+                break
+            classes.append(buf.raw[off + 9])
+            off += tam
+        if not classes or min(classes) == max(classes):
+            return None
+        return classes.count(max(classes))
+    except Exception:
+        return None
+
+
+_P = nucleos_desempenho()
 try:
     NUCLEOS = max(1, int(os.environ.get('MD_THREADS', '')))
 except ValueError:
-    NUCLEOS = max(1, round(_LOG * 0.6))
+    NUCLEOS = _P if _P else max(1, round(_LOG * 0.6))
 
 
 class Api:
@@ -90,6 +121,12 @@ class Nativo:
             fin, fout = os.path.join(d, 'in.bin'), os.path.join(d, 'out.bin')
             with open(fin, 'wb') as f:
                 f.write(entrada)
+            try:  # cópia da última entrada, para medir threads e flags no próprio PC (pacote/medir_threads.py)
+                os.makedirs(DADOS, exist_ok=True)
+                with open(os.path.join(DADOS, 'ultima_entrada_mdsim.bin'), 'wb') as f:
+                    f.write(entrada)
+            except OSError:
+                pass
             self.progresso = {}
             flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
             p = self.proc = subprocess.Popen([MDSIM, fin, fout, str(NUCLEOS)], stdout=subprocess.DEVNULL,
