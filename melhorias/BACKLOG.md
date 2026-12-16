@@ -97,6 +97,7 @@ Status: **feito** · **parcial** · **falta** · **bloqueado** (falta dado ou OK
 | S2m, S2n | perfil da S2a | Extras de categoria I: o laço por partícula percorre os candidatos pelos pares (mesma ordem) e o CSR partícula → candidato deixa de existir (S2m); candidatos em faixas fixas por par, e a varredura parcial regrava só os pares revarridos (S2n) | referência C bit a bit; o rearranjo das faixas exercido com folga 0 e 2 | alta | **feito** (2026-10-30): varredura parcial do caso do perfil 154,6 → 28,6 s |
 | S2h–S2l | plano de desempenho, Fase 2 | Molas somadas por par (sem CSR de candidatos), `buildPairs` com grade fina e paralelo, folgas maiores, coluna inicial mais densa, queda mais curta | calibração reduzida (12 rodadas) dentro do ruído | **alta** | **S2i e S2j medidas e descartadas** (2026-11-02, vid1): não ganham tempo depois da Fase 1, ver "S2 Fase 2". Faltam S2k e S2l |
 | S2o–S2s | perfil por amostragem (2026-11-02, vid1) | Forças sem mudar o resultado: cópia local da Sim por núcleo (S2o); só os registros com força, compactados no início da faixa do par, e a soma por partícula lê só esses (S2p); dados das duas cascas carregados uma vez por par (S2q); planos intercalados no teste rápido, uma linha de cache por plano (S2r); `probeIn` sai antes de montar o top4 (S2s) | saída bit a bit igual | alta | **feito** (2026-11-02): idêntica à base em 5 casos × 1/4/16 threads × `-march=native` e `x86-64-v2`; 1200 g 4 threads 292,8 → 253,2 s, 16 threads 96,2 → 86,1 s; giratório 1000 g 4 threads 417,5 → 340,6 s. Ver "S2 forças" |
+| S2t–S2v | plano do Bloco A (2026-12-16, VM de nuvem, 4 núcleos) | S2t: pontos de prova no mundo só onde são usados (`pointsOf`, `ptsOk`, `pointsNeeded` antes da varredura parcial; forças por par calculam o ponto pela rotação de A); S2u: PGO e pacote com AVX2 (`x86-64-v3`); S2v: threads do pacote = núcleos P numa CPU híbrida (`nucleos_desempenho` em `app.py`) e `pacote/medir_threads.py` | saída bit a bit igual | alta | **S2t feito, sem commit**: igual em 5 casos (4 threads), w250 com 1 e 16; rotações 17,5 → 5,5 s no Marshall 1200 g, total −4 a −7 %. **S2u medido e descartado**: saída igual, ganho dentro do ruído (PGO treinado com 4 threads deixou o 4 threads 4–6× mais lento; com 1 thread, neutro). **S2v sem teste no PC.** Ver "S2t–S2v" |
 | S5 | BR §6.7 | WebAssembly no navegador; botão "Abrir resultado do servidor" | Ø150 em tempo aceitável; K32 | baixa | falta |
 | S6 | BR §6.8 | Escala de massa; fim do golpe pelo repouso | K12, tempo | baixa | falta |
 | S6a–S6c | plano de desempenho, Fase 3 | dt 4e-5 com escala de inércia nas pedras < 3 mm; 25 golpes simulados por face; assentamento pós-golpe 0,001 s | grade de calibração completa | média | falta (depende das Fases 1–2) |
@@ -239,6 +240,23 @@ Grade `stress/grids/a11_segk.json`, PC local, Node 24.11.1, [W], AVC travado →
 | 1000 g | 2 | 3,70 · 2,92 | 3,31 | 0,39 | 23,4 / 7,16 | 0,46 |
 
 No CP de 250 g uma única faixa da borda vai de 2,5 a 29,7 % de vazios entre sementes: são cordas do círculo com poucos voxels. Mais força tira vazios do miolo (3,5 → 2,0 %) e não muda a borda. Em 1000 g o K14 é estável. Decisão: manter k = 1 e avisar no app. Não mexi no KPI; uma alternativa futura é medir a banheira em anéis (raio) em vez de faixas do diâmetro.
+
+### S2t–S2v (2026-12-16, VM de nuvem de 4 núcleos, gcc 13.3, Node 22): Bloco A, ganhos pequenos e uma armadilha grande
+
+Entradas gravadas aqui (não no vid1) com o código de `58a44a5`: m250l, m250t, w250, g1000 (giratório, tamanho w), m1200 (5 golpes simulados por face). Referência = base com `-march=native -ffp-contract=off`.
+
+| Binário | Caso | Threads | DEM (s) | Saída |
+|---|---|---|---|---|
+| base | m1200 | 4 | 213,2 / 218,5 | ref. |
+| S2t | m1200 | 4 | 202,5 / 187,6 (rotações 6,4 / 5,4 s, base 16,3 / 17,5) | IGUAL |
+| S2t + PGO (treino 1 thread) | m1200 | 4 | 199,5 / 185,1 | IGUAL |
+| S2t `x86-64-v3` | m1200 | 4 | 199,5 | IGUAL |
+| base / S2t / v3 | m250t | 4 | 37,1 e 39,0 / 38,0 e 36,0 / 39,4 e 39,5 | IGUAL |
+| S2t `x86-64-v2` | m250t, w250 | 4 | 42,0 / 13,2 | IGUAL |
+
+A VM oscila ±7 % entre rodadas iguais; os tempos por etapa mostram o efeito real da S2t (−11 s de rotações, +3 s em varredura parcial e paredes). PGO e AVX2 ficam fora: não pagam a complicação do build.
+
+**Threads demais ou núcleos ocupados (w250, S2t, 4 núcleos):** 4 threads sozinho 13,0 s; 16 threads 156 s (12×); 4 threads com um único processo ocupando 1 núcleo 85 s (6,6×); 3 threads com o mesmo processo 15,3 s. `OMP_WAIT_POLICY=PASSIVE` piora tudo (4 threads 58 s; 16 threads 171 s), e `GOMP_SPINCOUNT` 1000/20000 com o núcleo ocupado dá 58 / 169 s. O núcleo tem ~6 barreiras por passo: uma thread sem núcleo segura todas. É a causa provável do PA 8 com mais de 66 min no PC (171 s no vid1). Regra: threads ≤ núcleos livres, com folga; no pacote, núcleos P numa CPU híbrida (S2v). Conferir no PC com `python pacote\medir_threads.py` depois de um cálculo (a entrada do último cálculo fica em `~/.marshall_simulator/ultima_entrada_mdsim.bin`).
 
 ### S2 forças (2026-11-02, vid1): S2o–S2s, 10–18 % com o mesmo resultado
 

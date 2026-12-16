@@ -75,7 +75,7 @@ typedef struct{
   double *prX,*prY,*prZ,*prSX,*prSY,*prSZ,*prLx,*prLy,*prLz;int maxNpr; /* S2e: pontos de prova em vetores separados (mundo, última varredura, locais) */
   double *prmax,*RmS,*posS;                             /* S2d: raio dos pontos de prova; rotação e centro na última varredura */
   double *pos,*q,*vel,*w,*Rm,*F,*T,*FL,*TL,*Cs,*posB,*kdir,*keI,*fbI,*ftI,*ovI;
-  unsigned char *stale;
+  unsigned char *stale,*ptsOk; /* A4: ptsOk = pontos de prova no mundo (prX..) atuais neste passo */
   int *pairs,npairs,capPairs;int *pStart,*pList; /* CSR partícula → pares */
   int *cand,ncand,capCand;short *candPl;int *candPS,capPS; /* candidatos [par, lado, ponto] em faixas por par: início candPS, usados candN, folga candCap (S2n) */
   int *candN,*candCap,*candN2;long nRelayout;
@@ -96,6 +96,16 @@ typedef struct{double maxov,fpist,ftop,fbot,ke,gap;}Out;
 /* rotações (pontos de prova no mundo) e, com check, a conferência de movimento desde a última varredura (S2d):
    um ponto só pode ter andado mais que |Δcentro| + ‖R − Rs‖_F · prmax (desigualdade triangular); abaixo de 90 % do limite,
    a partícula é dada como parada sem olhar os pontos; senão, o teste ponto a ponto é o mesmo de antes */
+static inline void pointsOf(Sim *S,int i){
+  const double *R=S->Rm+9*i;double px=S->pos[3*i],py=S->pos[3*i+1],pz=S->pos[3*i+2];int k0=S->prStart[i],k1=S->prStart[i+1];
+  double *restrict X=S->prX,*restrict Y=S->prY,*restrict Z=S->prZ;const double *restrict LX=S->prLx,*restrict LY=S->prLy,*restrict LZ=S->prLz;
+  double R0=R[0],R1=R[1],R2=R[2],R3=R[3],R4=R[4],R5=R[5],R6=R[6],R7=R[7],R8=R[8];
+  for(int k=k0;k<k1;k++){double a=LX[k],b=LY[k],c=LZ[k];X[k]=R0*a+R1*b+R2*c+px;Y[k]=R3*a+R4*b+R5*c+py;Z[k]=R6*a+R7*b+R8*c+pz;}
+  S->ptsOk[i]=1;
+}
+/* A4: com check, os pontos no mundo só são calculados para as partículas que não passam no limite por partícula; o resto
+   fica para quando alguém precisar (pointsNeeded antes da varredura parcial, paredes e forças por par calculam o seu).
+   As contas são as mesmas, na mesma ordem: a saída não muda */
 static void rotationsChk(Sim *S,int check,int *anyp){
   double lim=0.25*CAND_MARGIN*CAND_MARGIN,blim=0.9*0.5*CAND_MARGIN;int any=0;
   #pragma omp parallel for schedule(static) reduction(|:any)
@@ -103,16 +113,23 @@ static void rotationsChk(Sim *S,int check,int *anyp){
     R[0]=1-2*(qy*qy+qz*qz);R[1]=2*(qx*qy-qw*qz);R[2]=2*(qx*qz+qw*qy);
     R[3]=2*(qx*qy+qw*qz);R[4]=1-2*(qx*qx+qz*qz);R[5]=2*(qy*qz-qw*qx);
     R[6]=2*(qx*qz-qw*qy);R[7]=2*(qy*qz+qw*qx);R[8]=1-2*(qx*qx+qy*qy);
+    S->ptsOk[i]=0;
+    if(!check){pointsOf(S,i);continue;}
     double px=S->pos[3*i],py=S->pos[3*i+1],pz=S->pos[3*i+2];int k0=S->prStart[i],k1=S->prStart[i+1];
-    {double *restrict X=S->prX,*restrict Y=S->prY,*restrict Z=S->prZ;const double *restrict LX=S->prLx,*restrict LY=S->prLy,*restrict LZ=S->prLz;
-      double R0=R[0],R1=R[1],R2=R[2],R3=R[3],R4=R[4],R5=R[5],R6=R[6],R7=R[7],R8=R[8];
-      for(int k=k0;k<k1;k++){double a=LX[k],b=LY[k],c=LZ[k];X[k]=R0*a+R1*b+R2*c+px;Y[k]=R3*a+R4*b+R5*c+py;Z[k]=R6*a+R7*b+R8*c+pz;}}
-    if(check){const double *Rs=S->RmS+9*i,*ps=S->posS+3*i;double dx=px-ps[0],dy=py-ps[1],dz=pz-ps[2],fr=0;
+    {const double *Rs=S->RmS+9*i,*ps=S->posS+3*i;double dx=px-ps[0],dy=py-ps[1],dz=pz-ps[2],fr=0;
       for(int m=0;m<9;m++){double d=R[m]-Rs[m];fr+=d*d;}
       if(sqrt(dx*dx+dy*dy+dz*dz)+sqrt(fr)*S->prmax[i]<blim)continue;
+      pointsOf(S,i);
       for(int k=k0;k<k1;k++){double ex=S->prX[k]-S->prSX[k],ey=S->prY[k]-S->prSY[k],ez=S->prZ[k]-S->prSZ[k];
         if(ex*ex+ey*ey+ez*ez>lim){S->stale[i]=1;any=1;break;}}}}
   if(anyp)*anyp=any;
+}
+/* A4: antes da varredura parcial, os pontos das partículas que andaram e das suas vizinhas de par */
+static void pointsNeeded(Sim *S){
+  #pragma omp parallel for schedule(dynamic,64)
+  for(int i=0;i<S->n;i++){if(S->ptsOk[i])continue;int need=S->stale[i];
+    for(int j=S->pStart[i];!need&&j<S->pStart[i+1];j++){int p=S->pList[j]>>1,a=S->pairs[2*p],b=S->pairs[2*p+1];if(S->stale[a]||S->stale[b])need=1;}
+    if(need)pointsOf(S,i);}
 }
 static void rotations(Sim *S){rotationsChk(S,0,NULL);}
 
@@ -377,7 +394,7 @@ static Out run(Sim *S,int nsteps,const Opt *o){
     int any=0;rotationsChk(S,!S->candStale,&any);
     PEND(t1_,PT_ROT);
     if(S->candStale){PBEG(t3_);scanCandidates(S,range,1);PEND(t3_,PT_VARRF);PN[PN_VARRF]++;}
-    else if(any){PBEG(t4_);scanCandidates(S,range,0);PEND(t4_,PT_VARRP);PN[PN_VARRP]++;}
+    else if(any){PBEG(t4_);pointsNeeded(S);scanCandidates(S,range,0);PEND(t4_,PT_VARRP);PN[PN_VARRP]++;}
     if(prof){PN[PN_PASSOS]++;PN[PN_PARES]+=S->npairs;PN[PN_CAND]+=S->ncand;}
     /* 1. por par: molas dos candidatos (registro por candidato) e lubrificação no menor g (registro por par) */
     PBEG(t5_);
@@ -391,7 +408,9 @@ static Out run(Sim *S,int nsteps,const Opt *o){
       Frame fr[2];int ce=c0+S->candN[p];if(ce>c0){frameOf(S,b,&fr[0]);frameOf(S,a,&fr[1]);}
       for(int c=c0;c<ce;c++){
         int side=S->cand[3*c+1],k=S->cand[3*c+2],A=side?b:a,B=side?a:b;
-        double x=S->prX[k],y=S->prY[k],z=S->prZ[k];
+        /* A4: o ponto de prova de A no mundo, com a rotação e o centro de A (fr[side^1]), a mesma conta do pointsOf */
+        const Frame *fa=&fr[side^1];double la=S->prLx[k],lb=S->prLy[k],lc=S->prLz[k];
+        double x=fa->R[0]*la+fa->R[1]*lb+fa->R[2]*lc+fa->px,y=fa->R[3]*la+fa->R[4]*lb+fa->R[5]*lc+fa->py,z=fa->R[6]*la+fa->R[7]*lb+fa->R[8]*lc+fa->pz;
         /* S2c/S2p: só os candidatos com força ganham registro, gravados em sequência no início da faixa (mesma ordem);
            somar um registro zerado não mudaria nada, e a soma por partícula passa a ler só os que existem */
         if(!probeFrame(&fr[side],x,y,z,range,S->candPl+4*c,&h))continue;
@@ -431,6 +450,7 @@ static Out run(Sim *S,int nsteps,const Opt *o){
       {double cx=S->pos[3*i],cy=S->pos[3*i+1],cz=S->pos[3*i+2],pm=S->prmax[i]+1e-3;
         double ez=cz-zc,s=cx*ax+cy*ay+ez*az,rx=cx-s*ax,ry=cy-s*ay,rz=ez-s*az,rc=sqrt(rx*rx+ry*ry+rz*rz);
         nearW=S->R-rc-pm<range;nearB=cz-pm-S->zb<range;nearT=S->zp-cz-pm<range;}
+      if((nearW||nearB||nearT)&&!S->ptsOk[i])pointsOf((Sim*)S,i);
       if(nearW||nearB||nearT)for(int k=S->prStart[i];k<S->prStart[i+1];k++){
         double x=S->prX[k],y=S->prY[k],z=S->prZ[k];
         if(nearW){double ex=x,ey=y,ez=z-zc,s=ex*ax+ey*ay+ez*az,rx=ex-s*ax,ry=ey-s*ay,rz=ez-s*az,r=sqrt(rx*rx+ry*ry+rz*rz);
@@ -760,7 +780,7 @@ int main(int argc,char **argv){
   S->F=xmalloc(sizeof(double)*3*n);S->T=xmalloc(sizeof(double)*3*n);S->FL=xmalloc(sizeof(double)*3*n);S->TL=xmalloc(sizeof(double)*3*n);
   S->Cs=xmalloc(sizeof(double)*n);S->posB=xmalloc(sizeof(double)*3*n);S->kdir=xmalloc(sizeof(double)*3*n);
   S->keI=xmalloc(sizeof(double)*n);S->fbI=xmalloc(sizeof(double)*n);S->ftI=xmalloc(sizeof(double)*n);S->ovI=xmalloc(sizeof(double)*n);
-  S->stale=xmalloc(n);S->pStart=xmalloc(sizeof(int)*(n+1));
+  S->stale=xmalloc(n);S->ptsOk=xmalloc(n);S->pStart=xmalloc(sizeof(int)*(n+1));
   S->lastKick=-1;S->rk.a=(uint32_t)(seed+3);S->zp=1e4;S->candStale=1;
   Rec rec;memset(&rec,0,sizeof rec);rec.stride=1;rec.capF=(int)clampd(floor(64e6/(28.0*n)),80,600);
   double t0=now_s();
