@@ -28,7 +28,7 @@
   "arquivo": "marshall-de-sma11s.mdres.gz",
   "tDem": 112.093,
   "threads": 16,
-  "avc": 4.407878132026891,
+  "avc": 4.411,
   "na": 1554,
   "bytes": 3038715
  },
@@ -39,7 +39,7 @@
   "arquivo": "marshall-de-pa11.mdres.gz",
   "tDem": 50.167,
   "threads": 16,
-  "avc": 26.797045729505886,
+  "avc": 16.276,
   "na": 655,
   "bytes": 1272824
  },
@@ -61,7 +61,7 @@
   "arquivo": "giratorio-us-m323-125.mdres.gz",
   "tDem": 420.946,
   "threads": 16,
-  "avc": 5.570327753608779,
+  "avc": 5.568,
   "na": 5794,
   "bytes": 15103257
  }

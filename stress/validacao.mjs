@@ -41,7 +41,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   for (const s of specs) {
     const t0 = Date.now(), r = runCase(s);
     if (r.status !== 'ok') { console.log('falhou', s.pb, r.status, r.error); continue; }
-    const C = r.res.st.comp, row = { binder: s._binder, pb: s.pb, seed: s.seed, size, lab: s._lab, pred: C.AVCcp, AVCcomp: C.AVCcomp, AVCsolto: C.info.AVCsolto,
+    const C = r.res.st.comp, row = { binder: s._binder, pb: s.pb, seed: s.seed, size, lab: s._lab, pred: r.res.st.AVC, AVCgeo: r.res.st.AVCgeo, AVCcomp: C.AVCcomp, AVCsolto: C.info.AVCsolto,
       pen: r.res.st.pen.max, film: C.info.film, set: extra, wall: (Date.now() - t0) / 1000, hist: C.hist };
     rows.push(row); fs.appendFileSync(outF, JSON.stringify(row) + '\n');
     console.log(`Pb ${s.pb} semente ${s.seed}: AVC previsto ${row.pred.toFixed(2)}% · lab ${s._lab}% · solto ${row.AVCsolto.toFixed(1)}% · K33 ${(row.pen * 100).toFixed(2)}% · ${row.wall.toFixed(0)} s`);

@@ -19,15 +19,19 @@ export const THRESH = {
   K15_quadCV: [0.25, 0.50, 'lt'],
   K11b_gapErr_mm: [0.05, 0.5, 'lt'],
   K19_bubTouch: [0, 0.005, 'lt'], // fraction of bubble voxels face-adjacent to aggregate
-  K23_meshTri: [250000, 500000, 'lt'], // M5: now counts voids + bubbles; the plan gives no warn limit, 2× is the warn band
+  // M5: voids + bubbles; the plan gives no warn limit, 2× is the warn band. Limits are for the 250 g specimen (K23_VOL): the number of
+  // bubbles grows with the volume, so grade() gets the count scaled to that volume
+  K23_meshTri: [250000, 500000, 'lt'],
   // docs/plans/plano_app_unificado_compactacao.md §8
   K33_penMax: [0.02, 0.04, 'lt'], // max stone-stone penetration by the real hull, / Min Feret of the smaller particle
   // (max − min AVC of the thirds) / target AVC. A calibrar: with more voids at the faces (K27 > 1, as in real CT) the end thirds
   // differ from the middle by design, so the plan's 0,30 / 0,60 conflicts with K27; widened until a CT reference exists
   K16b_vertSpread: [0.75, 1.0, 'lt'],
-  K27_faceVoids: [1.0, 0.7, 'gt'], // AVC within ~2 slices of the faces / AVC of the central third
+  // voids within ~2 slices of the faces / voids of the central third. Real CT (the source of the limits) sees the whole cylinder, so K27
+  // and K28 count the surface texture as void; on the official ruler the texture is outside and the faces look artificially dense
+  K27_faceVoids: [1.0, 0.7, 'gt'],
   K29_skelUniform: [0.85, 0.70, 'gt'], // aggregate fraction in the core / near the faces (2nd–4th slice)
-  K28_voidlessLayer_mm: [0.5, 1.0, 'lt'], // thickest layer at a face with AVC < 0,25 × target (voxel layers)
+  K28_voidlessLayer_mm: [0.5, 1.0, 'lt'], // thickest layer at a face with voids (texture included) < 0,25 × the whole-cylinder AVC
   K30_topBotAsym: [0.15, 0.30, 'lt'], // |AVC 0–4 mm top − bottom| / target AVC
   KE_adjEffort: [0.10, 0.25, 'lt'], // locked AVC: share of the height reduction made by the final adjustment
 };
@@ -44,8 +48,8 @@ function grade(key, v) {
 
 const mean = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
 
-const K15_MIN_VOID_VOX = 1000;
-// K28: thickness (mm) of the voxel layers next to a face whose AVC is below 0,25 × target; the thicker of the two faces
+const K15_MIN_VOID_VOX = 1000, K23_VOL = 104; // cm³
+// K28: thickness (mm) of the voxel layers next to a face whose AVC is below 0,25 × the mean; the thicker of the two faces
 function voidlessLayer(vf, avc) {
   const run = a => { let n = 0; while (n < a.length && a[n] < 0.25 * avc) n++; return n; };
   return Math.max(run(vf.bot), run(vf.top)) * vf.dz;
@@ -125,7 +129,7 @@ export function computeKPIs(run, spec = {}) {
   const ps = probeSummary(probe, probe.t0);
   // grid cylinder vs the analytic volume of the cylinder that was voxelized (height res.H). With free AVC that height is the
   // measured one, not the target's, so comp.V would mix the AVC result into K2/K3/K7 (M15)
-  const avcRef = st.comp && st.comp.stalled ? st.AVC : cfg.avc; // A10: the locked [W] specimen has its own AVC
+  const avcRef = st.AVC; // the specimen's own AVC: with free AVC or a locked skeleton (A10) the target is not what it has
   const scale = st.Vcil / (Math.PI * res.R * res.R * res.H / 1000);
   const rho = cfg.ra;
   // K4: worst fraction closure, in units of that fraction's largest particle
@@ -139,7 +143,7 @@ export function computeKPIs(run, spec = {}) {
   const cont = containment(res, probe), vox = voxelStats(res);
   const prof = st.profile, q = vox.quadThird, qm = mean(q); // quadrants over the central third (the app's st.quad is one slice)
   const k = {
-    K1_avcErr_pp: Math.abs(st.AVC - cfg.avc),
+    K1_avcErr_pp: Math.abs((st.comp && st.comp.alvoGeo ? st.AVCgeo : st.AVC) - cfg.avc), // targets above 10 % are by dimensions (EN 12697-6)
     K2_aggClosure: (st.Vagg + st.over - comp.V_graudo * scale) / (comp.V_graudo * scale),
     K3_mastErr: (st.Vmast - comp.M * scale) / (comp.M * scale),
     K4_fracClosure_part: k4,
@@ -150,7 +154,7 @@ export function computeKPIs(run, spec = {}) {
     K9_outside: cont.frac,
     K10_forced: !!st.forced,
     K11_phase1TimedOut: !!(ps.p1 && ps.p1.timedOut),
-    K11b_gapErr_mm: Math.abs(probe.zp - probe.zb - res.H), // final piston gap vs the specimen height the voxel grid assumes
+    K11b_gapErr_mm: Math.abs(probe.zp - probe.zb - (st.comp.locked ? st.comp.Halvo : res.H)), // final piston gap vs the height asked for (locked) or voxelized (free, stalled)
     K12_keRest: keEnd / mgd,
     K13_keBlowup: keLate / keMix,
     K14_bathtub: mean([prof[0], prof[1], prof[18], prof[19]]) / Math.max(1e-9, mean(prof.slice(7, 13))),
@@ -162,16 +166,20 @@ export function computeKPIs(run, spec = {}) {
     K22_heapPeakMB: ps.heapPeakMB,
     K23_meshTri: res.meshE.idx.length / 3 + (res.bubbles ? res.bubbles.length / 4 : 0) * 80, // M5: void mesh + bubble icosahedra (80 triangles each, as exported)
     K33_penMax: st.pen ? st.pen.max : null,
-    K28_voidlessLayer_mm: st.vface ? voidlessLayer(st.vface, avcRef) : null,
+    K28_voidlessLayer_mm: st.vfaceGeo ? voidlessLayer(st.vfaceGeo, st.AVCgeo) : null,
     K30_topBotAsym: st.vface ? Math.abs(mean(st.vface.top) - mean(st.vface.bot)) / avcRef : null,
     K16b_vertSpread: (Math.max(...vox.avcThirds) - Math.min(...vox.avcThirds)) / avcRef,
-    K27_faceVoids: st.vprofile ? ((st.vprofile[0] + st.vprofile[19]) / 2) / Math.max(1e-9, mean(st.vprofile.slice(7, 13))) : null,
+    K27_faceVoids: st.vprofileGeo ? ((st.vprofileGeo[0] + st.vprofileGeo[19]) / 2) / Math.max(1e-9, mean(st.vprofileGeo.slice(7, 13))) : null,
     K29_skelUniform: st.vagg ? mean(st.vagg.slice(7, 13)) / Math.max(1e-9, mean([...st.vagg.slice(1, 4), ...st.vagg.slice(16, 19)])) : null,
     KE_adjEffort: st.comp && st.comp.locked ? st.comp.esforco : null,
-    AVCpred: st.comp ? st.comp.AVCcp : null,
+    AVCpred: st.AVC, // the official ruler (no surface re-entrances), as in the app; the whole-cylinder value is only informative
+    AVCgeo: st.AVCgeo,
   };
   const grades = {};
   for (const key of Object.keys(THRESH)) grades[key] = grade(key, k[key]);
+  grades.K23_meshTri = grade('K23_meshTri', k.K23_meshTri / Math.max(1, st.Vcil / K23_VOL));
+  // free AVC: the AVC is the result, not a target to hit (compare AVCpred with the lab)
+  if (st.comp && !st.comp.locked) grades.K1_avcErr_pp = 'na';
   grades.K10_forced = k.K10_forced ? 'break' : 'pass';
   grades.K11_phase1TimedOut = k.K11_phase1TimedOut ? 'break' : 'pass';
   // the bathtub is only expected with the radial force on
