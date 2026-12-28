@@ -35,7 +35,7 @@ const EXPECT = [ // [label, getter, expected, tolerance]
 ];
 
 const t0 = Date.now();
-const run = runCase({ seed: 2024 });
+const run = runCase({ seed: 2024, lib: 'WL' });
 const k = computeKPIs(run);
 if (k.status !== 'ok') { console.error('golden run failed:', k.error || k.validation); process.exit(1); }
 let bad = 0;
@@ -67,7 +67,7 @@ for (const [p, r] of Object.entries(refs)) if (p !== PLATFORM) {
 }
 
 if (process.argv.includes('--determinism')) {
-  const k2 = computeKPIs(runCase({ seed: 2024 }));
+  const k2 = computeKPIs(runCase({ seed: 2024, lib: 'WL' }));
   const same = k2.detail.NA === k.detail.NA && ['Vagg', 'Vmast', 'Vesq', 'Vbol', 'over'].every(f => k2.detail.st[f] === k.detail.st[f]);
   console.log(`K26 determinism: ${same ? 'identical' : 'DIFFERENT'}`);
   if (!same) bad++;

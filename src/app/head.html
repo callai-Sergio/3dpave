@@ -138,7 +138,7 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
 <div class="wrap">
   <header>
     <h1>3dpave <span>– Virtual Marshall</span><span class="lang" role="group" aria-label="Idioma / Language"><button type="button" class="btn icon" data-lang="pt">PT</button><button type="button" class="btn icon" data-lang="en">EN</button></span></h1>
-    <div class="spec"><b class="nome" id="h-nome">C-12,5</b> · <span id="h-spec">DNIT 031/2024-ES · Faixa C-12,5 · calcário · Wan et al. (2024)</span></div>
+    <div class="spec"><b class="nome" id="h-nome">C-12,5</b> · <span id="h-spec">DNIT 031/2024-ES · Faixa C-12,5 · formas reais (F001 + F004)</span></div>
   </header>
 
   <div class="grid">
@@ -258,7 +258,7 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
             <div class="field"><label for="f-nome">Nome</label><input type="text" id="f-nome"></div>
             <div class="field"><label for="f-seed">Semente aleatória</label><input type="text" class="numin" id="f-seed" inputmode="numeric" value="2024"></div>
             <div class="field wide"><label for="f-lib">Agregado (forma)</label>
-              <select id="f-lib"><optgroup label="Formas reais medidas"><option value="RS">Diabásio SMA, tomografia F001</option><option value="RT">Todas: F001 + STL F004</option></optgroup><optgroup label="Formas previstas por Wan et al. (Tabela 2)"><option value="WL" selected>Calcário (L1–L5)</option><option value="WG">Granito (G1–G5)</option></optgroup></select>
+              <select id="f-lib"><optgroup label="Formas reais medidas"><option value="RS">Diabásio SMA, tomografia F001</option><option value="RT" selected>Todas: F001 + STL F004</option></optgroup><optgroup label="Formas previstas por Wan et al. (Tabela 2)"><option value="WL">Calcário (L1–L5)</option><option value="WG">Granito (G1–G5)</option></optgroup></select>
               <span class="note">Formas reais: cascas convexas medidas (tomografia F001 e STL F004), reduzidas até o volume real da pedra, com o Min Feret pela Weibull ajustada aos dados. [W]: forma prevista pelo paper (Min Feret e AR por Weibull truncada, espessura h).</span></div>
             <div class="field"><label for="f-pb">Teor de betume (% da massa)</label><input type="text" class="numin" id="f-pb" inputmode="decimal"><span class="err" id="e-pb"></span></div>
             <div class="field"><label for="f-avc">Vazios de ar alvo, AVC (%)</label><input type="text" class="numin" id="f-avc" inputmode="decimal"><span class="err" id="e-avc"></span>

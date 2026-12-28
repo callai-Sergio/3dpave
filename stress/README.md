@@ -45,7 +45,7 @@ Regenerates the Phase 1 design (`grids/screening.json`).
 | `synth` | `{dmax, p2, shape: dense \| gap \| single}` synthetic curve | |
 | `grad` | `[[sieve_mm, passing_%], ...]` | |
 | `pb`, `avc`, `ra`, `rb` | as in the app | 5,5 · 4 · 2,70 · 1,04 |
-| `lib` | `WL` limestone, `WG` granite | `WL` |
+| `lib` | `RT` measured shapes (F001 + F004), `RS` measured diabase, `WL` limestone, `WG` granite | `RT` |
 | `size` | `p` 250 g Ø65, `w` 1000 g Ø102 | `p` |
 | `mass`, `D` | override specimen mass (g) and mould (mm) | |
 | `bub` | `{mode: auto \| manual \| off, B, BScmm, BSh}` | auto |
