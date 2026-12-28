@@ -298,9 +298,9 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
                 <div class="field" data-man><label for="f-bSc">BSc, escala (mm)</label><input type="text" class="numin" id="f-bSc" inputmode="decimal" value="1,0"></div>
                 <div class="field" data-man><label for="f-bSh">BSh, forma</label><input type="text" class="numin" id="f-bSh" inputmode="decimal" value="1,5"></div>
                 <div class="field wide" data-proto="marshall giratorio"><span class="note">Calibração do modelo do mastique. As pedras do DEM são cerca de 1000 vezes mais moles que as reais, então a energia do soquete e a pressão do giratório entram escaladas.</span></div>
-                <div class="field" data-proto="marshall giratorio"><label for="f-lam">Película de mastique, λ</label><input type="text" class="numin" id="f-lam" inputmode="decimal" value="0,55"></div>
+                <div class="field" data-proto="marshall giratorio"><label for="f-lam">Película de mastique, λ</label><input type="text" class="numin" id="f-lam" inputmode="decimal" value="0,56"></div>
                 <div class="field" data-proto="marshall giratorio"><label for="f-etak">Fator de viscosidade</label><input type="text" class="numin" id="f-etak" inputmode="decimal" value="1"></div>
-                <div class="field" data-proto="marshall"><label for="f-escE">Escala de energia do soquete</label><input type="text" class="numin" id="f-escE" inputmode="decimal" value="0,002"></div>
+                <div class="field" data-proto="marshall"><label for="f-escE">Escala de energia do soquete</label><input type="text" class="numin" id="f-escE" inputmode="decimal" value="0,0015"></div>
                 <div class="field" data-proto="giratorio"><label for="f-escP">Escala de pressão</label><input type="text" class="numin" id="f-escP" inputmode="decimal" value="0,001"></div>
                 <div class="field wide" data-proto="w"><label class="chk" style="border:0;padding:0;background:none"><input type="checkbox" id="f-seg" checked> Força radial (efeito castanha-do-pará, [W] §3.3)</label></div>
                 <div class="field wide" data-proto="w"><label for="f-segk">Intensidade: <span id="v-segk" class="num">1,0</span></label><input type="range" id="f-segk" min="0" max="2" step="0.1" value="1"></div>
@@ -358,7 +358,7 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
         <ul class="lim" style="margin-top:6px">
           <li>Avançado guarda os parâmetros de calibração do mastique (película λ, viscosidade, escalas de energia e de pressão). Mude só se for calibrar contra o laboratório.</li>
           <li>Simulações longas e grades de casos rodam no servidor, com o núcleo em C (native/mdsim.c) e o harness stress/.</li>
-          <li>O AVC previsto no modo livre depende da calibração. Hoje ela foi feita só com os dados de Albayati (2024), betume 60/70.</li>
+          <li>O AVC previsto no modo livre depende da calibração. Hoje ela foi feita só com os dados Marshall de Albayati (2024), betumes 60/70 e 40/50, com 4,0 a 5,5% de betume.</li>
           <li>As propriedades da ficha Extra (Awuah et al.) usam só o mastique e o número de agregados: não veem a forma das pedras.</li>
         </ul></details>
       </section>

@@ -51,7 +51,7 @@ function makeRecorder(S,n){
 // teto físico de μS: 0,50 (Feng et al. 2026, Powder Technol. 469:121771, basalto SMA-11 seco, bloco rígido: μ pedra-pedra 0,50, rolamento 0,36, μ pedra-parede 0,30)
 function muFilm(mc,tB){const mu=mc.mu??0.1,muS=mc.muS??0,h=mc.hMu??0,p=mc.pMu??4;return muS>mu&&h>0?mu+(muS-mu)/(1+Math.pow(tB/h,p)):mu;}
 function masticSetup(S,comp,cfg){
-  const mc=cfg.mastic||{},lam=mc.lam??0.55;let Atot=0;for(let i=0;i<S.n;i++)Atot+=S.area[i];
+  const mc=cfg.mastic||{},lam=mc.lam??0.56;let Atot=0;for(let i=0;i<S.n;i++)Atot+=S.area[i];
   const t=comp.M*1000/Atot;
   S.film=Math.max(cfg.coat,2*lam*t);S.kf=DEM_KN*(mc.kf??0.05);S.lub=0.5*S.film;
   const tB=(comp.V_bit||0)*1000/Atot;
