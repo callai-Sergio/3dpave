@@ -10,6 +10,7 @@ Uma página só: o que vale hoje e o que está em aberto. Ao fechar um bloco, **
 - **Núcleo C:** threads acima dos núcleos livres travam o mdsim. A S2t (pontos de prova sob demanda) está no PR 7, à espera da prova com 16 threads no vid1.
 - **Verificação automática:** `.github/workflows/verificar.yml` roda em todo PR: HTML em dia com `src/`, golden (JS e C) e saída igual com 1 e 4 threads (`stress/cref/ci.sh`).
 - **Pacote:** `pacote/src/pave3d/web/` e `bin/` são gerados pelo `build_pacote.py` e não ficam no Git. Sem gcc o build para (`--sem-mdsim` gera só com JavaScript). O `3dpave_app.html` da raiz continua versionado.
+- **Licença:** todos os direitos reservados (`LICENSE`, escolha do Sergio em 2026-12-29).
 
 ## Em aberto
 1. **Golden do Windows:** a referência win32 é a antiga. No PC: `node stress/golden.mjs --record`.
@@ -18,7 +19,7 @@ Uma página só: o que vale hoje e o que está em aberto. Ao fechar um bloco, **
 4. **Medir no PC:** `pacote/medir_threads.py` (vem no PR 7), para decidir a fase de velocidade.
 5. **Fase 4 (velocidade):** O1 (cache de resultados) e O6 (mistura solta guardada); S2k/S2l/S6c mudam o resultado, então só com calibração reduzida.
 6. **Fase 5 (app e versão nova):** abrir com um exemplo, botão Cancelar, 3 sementes, aviso fora da faixa calibrada, `.exe` novo.
-7. **Licença** do repositório (público, sem arquivo de licença).
+7. **PR 7:** juntar depois da prova com 16 threads no vid1.
 
 ## Onde estão as coisas
 - vid1: `~/workspace/3dpave_fase2` e `~/workspace/3dpave_fase2_rt`; os `.jsonl` da fase 2 só existem lá (`stress/results/fase2_*.jsonl`).
