@@ -1,0 +1,150 @@
+{
+ "name": "Fase 2, validação na régua oficial (A17): 2 candidatos, Albayati 60/70 e 40/50, 4 Pb, 6 sementes novas",
+ "base": {
+  "size": "m",
+  "mass": 1200,
+  "proto": "marshall",
+  "avcMode": "livre",
+  "lib": "RT",
+  "grad": [
+   [
+    19,
+    100
+   ],
+   [
+    12.5,
+    95
+   ],
+   [
+    9.5,
+    83
+   ],
+   [
+    4.75,
+    54
+   ],
+   [
+    2.36,
+    36
+   ],
+   [
+    0.3,
+    13
+   ],
+   [
+    0.075,
+    7
+   ]
+  ],
+  "ra": 2.65,
+  "rb": 1.027,
+  "grade": "50/70",
+  "temp": 140,
+  "avc": 4.8,
+  "bub": {
+   "mode": "auto"
+  }
+ },
+ "cases": [
+  {
+   "id": "A_4050",
+   "rb": 1.042,
+   "grade": "35/50",
+   "avc": 4.8,
+   "mastic": {
+    "lam": 0.585,
+    "coh": 0,
+    "opt": "c",
+    "etaK": 1,
+    "mu": 0.1,
+    "aEta": 0.2,
+    "etaRef": 30,
+    "qEta": 2,
+    "tRef": 0.25
+   },
+   "marshall": {
+    "golpes": 75,
+    "escE": 0.002
+   }
+  },
+  {
+   "id": "A_6070",
+   "rb": 1.027,
+   "grade": "50/70",
+   "avc": 4.8,
+   "mastic": {
+    "lam": 0.585,
+    "coh": 0,
+    "opt": "c",
+    "etaK": 1,
+    "mu": 0.1,
+    "aEta": 0.2,
+    "etaRef": 30,
+    "qEta": 2,
+    "tRef": 0.25
+   },
+   "marshall": {
+    "golpes": 75,
+    "escE": 0.002
+   }
+  },
+  {
+   "id": "B_4050",
+   "rb": 1.042,
+   "grade": "35/50",
+   "avc": 4.8,
+   "mastic": {
+    "lam": 0.56,
+    "coh": 0,
+    "opt": "c",
+    "etaK": 1,
+    "mu": 0.1,
+    "aEta": 0.2,
+    "etaRef": 30,
+    "qEta": 2,
+    "tRef": 0.25
+   },
+   "marshall": {
+    "golpes": 75,
+    "escE": 0.0015
+   }
+  },
+  {
+   "id": "B_6070",
+   "rb": 1.027,
+   "grade": "50/70",
+   "avc": 4.8,
+   "mastic": {
+    "lam": 0.56,
+    "coh": 0,
+    "opt": "c",
+    "etaK": 1,
+    "mu": 0.1,
+    "aEta": 0.2,
+    "etaRef": 30,
+    "qEta": 2,
+    "tRef": 0.25
+   },
+   "marshall": {
+    "golpes": 75,
+    "escE": 0.0015
+   }
+  }
+ ],
+ "factors": {
+  "seed": [
+   2040,
+   2041,
+   2042,
+   2043,
+   2044,
+   2045
+  ],
+  "pb": [
+   4,
+   4.5,
+   5,
+   5.5
+  ]
+ }
+}

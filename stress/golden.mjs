@@ -1,6 +1,8 @@
 // Golden run: C-12,5 mid-band, limestone, Pb 5,5 %, AVC 4 %, 250 g, seed 2024.
 // Checks the harness against the reference values. Protocol [W] (pistons). Reference updated on 2026-10-28 for the
 // convex-hull contact core (docs/plans/plano_app_unificado_compactacao.md, F1): overlap 0,61 → 0,006 cm³; spec §7.4 had the sphere-cluster values.
+// Updated on 2026-12-27 for the single AVC ruler (A17): the locked specimen is taller, so that the AVC without the surface
+// re-entrances reaches the target; K27 now counts the texture as void. Tolerances unchanged.
 // Usage: node stress/golden.mjs [--determinism] [--record]
 // Besides the tolerances below (valid on any platform), golden_ref.json keeps the exact values per platform (M10):
 // on a platform with a reference the run must reproduce it bit for bit, and K32 reports the drift against the other platforms.
@@ -19,21 +21,21 @@ const EXACT = ['Vagg', 'Vmast', 'Vesq', 'Vbol', 'over'];
 
 const EXPECT = [ // [label, getter, expected, tolerance]
   ['NA (250 g)', r => r.detail.NA, 569, 0], // 578 → 569 on 2026-10-29 (A7): the sampling no longer stops at the first candidate that is too big
-  ['V aggregates cm3', r => r.detail.st.Vagg, 52.32, 0.3],
+  ['V aggregates cm3', r => r.detail.st.Vagg, 52.38, 0.3],
   ['overlap cm3', r => r.detail.st.over, 0.006, 0.05],
-  ['V mastic cm3', r => r.detail.st.Vmast, 48.83, 0.3],
-  ['V skeleton voids cm3', r => r.detail.st.Vesq, 2.19, 0.05],
-  ['V bubbles cm3', r => r.detail.st.Vbol, 2.03, 0.1],
+  ['V mastic cm3', r => r.detail.st.Vmast, 48.50, 0.3],
+  ['V skeleton voids cm3', r => r.detail.st.Vesq, 2.17, 0.05],
+  ['V bubbles cm3', r => r.detail.st.Vbol, 2.01, 0.1],
   ['AVC %', r => r.detail.st.AVC, 4.00, 0.1],
   ['B real %', r => r.detail.st.Breal, 48.0, 1.0],
   ['bubble median mm', r => r.detail.st.bubMed, 0.67, 0.1],
-  ['radial profile wall %', r => (r.detail.st.profile[0] + r.detail.st.profile[19]) / 2, 6.0, 2.0],
+  ['radial profile wall %', r => (r.detail.st.profile[0] + r.detail.st.profile[19]) / 2, 4.6, 2.0],
   ['K33 max penetration', r => r.kpi.K33_penMax, 0, 0.02],
-  ['K27 face voids ratio', r => r.kpi.K27_faceVoids, 2.57, 1.0],
+  ['K27 face voids ratio', r => r.kpi.K27_faceVoids, 1.96, 1.0],
 ];
 
 const t0 = Date.now();
-const run = runCase({ seed: 2024 });
+const run = runCase({ seed: 2024, lib: 'WL' });
 const k = computeKPIs(run);
 if (k.status !== 'ok') { console.error('golden run failed:', k.error || k.validation); process.exit(1); }
 let bad = 0;
@@ -65,7 +67,7 @@ for (const [p, r] of Object.entries(refs)) if (p !== PLATFORM) {
 }
 
 if (process.argv.includes('--determinism')) {
-  const k2 = computeKPIs(runCase({ seed: 2024 }));
+  const k2 = computeKPIs(runCase({ seed: 2024, lib: 'WL' }));
   const same = k2.detail.NA === k.detail.NA && ['Vagg', 'Vmast', 'Vesq', 'Vbol', 'over'].every(f => k2.detail.st[f] === k.detail.st[f]);
   console.log(`K26 determinism: ${same ? 'identical' : 'DIFFERENT'}`);
   if (!same) bad++;

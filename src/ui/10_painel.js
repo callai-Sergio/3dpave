@@ -97,12 +97,20 @@ function renderLegend(){
   if(distBub)it.push(sw(C_BUB,'Bolha no mastique'));
   L.innerHTML=it.join('');
 }
+// AVC pela régua oficial (sem as reentrâncias) para uma altura H (mm) da compactação. A textura só é medida no CP pronto; o mesmo
+// volume é descontado em todos os pontos, e a curva termina no AVC oficial. Resultado sem textura medida: fica o geométrico
+function avcDaAltura(st,c){
+  const area=Math.PI*c.R*c.R/1000,Vs=c.V_graudo+c.M,Vt=st.Vtex!=null?st.Vtex*area*st.comp.Hf/st.Vcil:0;
+  return H=>100*(area*H-Vt-Vs)/(area*H-Vt);
+}
+// textos do DEM (progresso e quadros): o AVC deles sai da altura, antes de a textura ser medida
+const txtDem=t=>t.replace(/· AVC (?=-?\d)/,'· AVC geométrico ');
 function renderPanel(){
   if(!lastCfg)return;
   const cfg=lastCfg,c=cfg.comp,live=result&&!stale?result:null,NA=live?live.NA:sampled?sampled.NA:null,k=c.k250,k1=c.k1000;
   const st=live&&live.st;
   $('comp').innerHTML=[
-    ['Massa total',fmt(c.mass,0)+' g'],['Molde',`Ø${fmt(c.D,0)} × ${fmt(c.H,1)} mm`],[`Betume (${fmt(cfg.pb,1)}%)`,fmt(c.m_bit,1)+' g'],
+    ['Massa total',fmt(c.mass,0)+' g'],['Molde',`Ø${fmt(c.D,0)} × ${fmt(live?live.H:c.H,1)} mm`],[`Betume (${fmt(cfg.pb,1)}%)`,fmt(c.m_bit,1)+' g'],
     ['Passante em 2 mm',fmt(c.p2,1)+'%'],
     ['Agregados ≥ 2 mm',`${fmt(c.m_graudo,1)} g · ${fmt(st?st.Vagg:c.V_graudo,1)} cm³`],
     ['Número de agregados NA',NA?`${fmt(NA,0)} (${fmt(NA*k1,0)} por 1000 g)`:'calculando…'],
@@ -116,7 +124,7 @@ function renderPanel(){
     if(b.mode!=='off')vr.push(['BSc · BSh',`${fmt(b.BSc*10,2)} mm · ${fmt(b.BSh,2)}`+(b.fallback?' *':'')]);}
   if(wref)vr.push(['Medido em [W] (B · BSc · BSh)',`${fmt(wref[9]*100,0)}% · ${fmt(wref[10]*10,1)} mm · ${fmt(wref[11],2)}`],['NA · M em [W] (1000 g)',`${fmt(wref[12],0)} · ${fmt(wref[13],1)} cm³`]);
   if(st){vr.push(['Vazios do esqueleto',`${fmt(st.Vesq,2)} cm³ (alvo ${fmt(st.VesqT,2)})`],['Bolhas',`${fmt(st.Vbol,2)} cm³ (alvo ${fmt(st.VbolT,2)}) · ${fmt(st.nBubbles,0)}`],
-    ['B real',fmt(st.Breal,1)+'%'],['Mediana do diâmetro das bolhas',fmt(st.bubMed,2)+' mm'],...(st.Vtex!=null?(st.aberta?[['AVC geométrico (cilindro inteiro)',fmt(st.AVC,2)+'%'],['Reentrâncias da superfície','Mistura aberta: os vazios chegam ao miolo; o AVC é o geométrico']]:[['AVC (sem as reentrâncias)',fmt(st.AVC,2)+'%'],['Reentrâncias da superfície',`${fmt(st.Vtex,2)} cm³ · ${fmt(st.texProf,2)} mm`+l10n(' de profundidade média · casca de ')+`${fmt(st.eCasca,1)} mm`],['AVC geométrico (cilindro inteiro)',fmt(st.AVCgeo,2)+'%']]):[['AVC real',fmt(st.AVC,2)+'%']]),
+    ['B real',fmt(st.Breal,1)+'%'],['Mediana do diâmetro das bolhas',fmt(st.bubMed,2)+' mm'],...(st.Vtex!=null?[['AVC (sem as reentrâncias)',fmt(st.AVC,2)+'%'],['Reentrâncias da superfície',`${fmt(st.Vtex,2)} cm³`],['Profundidade média · casca',`${fmt(st.texProf,2)} · ${fmt(st.eCasca,1)} mm`],['AVC geométrico (cilindro inteiro)',fmt(st.AVCgeo,2)+'%'],...(st.aberta?[['Mistura aberta','os vazios chegam ao miolo; compare o AVC geométrico com o do laboratório (medida pelas dimensões)']]:[])]:[['AVC real',fmt(st.AVC,2)+'%']]),
     ['AVC por quadrante (meia altura)',st.quad.map(v=>fmt(v,1)).join(' · ')],['Sobreposição de agregados',fmt(st.over,2)+' cm³']);}
   $('voids').innerHTML=vr.map(([a,v])=>`<dt>${a}</dt><dd>${v}</dd>`).join('')+(b&&b.Bfallback&&b.mode==='auto'?`<dt class="note" style="grid-column:1/-1">† Esta mistura está fora da faixa em que a [W] Eq. (3) foi calibrada: ela daria ${fmt(b.Braw,0)}%. Usei a mediana da Tabela 3 de [W] (48%). Ajuste em Avançado › Bolhas › Manual, se quiser.</dt>`:'')+
     (b&&b.fallback?'<dt class="note" style="grid-column:1/-1">* A [W] Eq. (4) ou (5) saiu da faixa válida; usei as medianas da Tabela 3 de [W].</dt>':'')+
@@ -148,6 +156,7 @@ function renderRadial(st){
 function renderCompaction(st){
   const cfg=lastCfg,c=cfg.comp,C=st&&st.comp,el=$('ccomp');
   if(!C){el.innerHTML='<dt class="note" style="grid-column:1/-1">A compactação aparece quando a simulação terminar.</dt>';$('cchart').innerHTML='';$('vprof').innerHTML='';$('vprof-note').textContent='';return;}
+  const avc=avcDaAltura(st,c),geo=C.alvoGeo&&st.AVCgeo!=null,fim=geo?st.AVCgeo:st.AVC,nAlvo=geo?'AVC alvo (geométrico)':'AVC alvo';
   const pill=(v,ok,warn,txt)=>`<span class="pill ${ok?'ok':warn?'':'bad'}">${txt}</span>`,I=C.info||{},rows=[];
   const pname={marshall:'Marshall',giratorio:'Giratório (SGC)',w:'[W] pistões'}[C.proto];
   rows.push(['Protocolo',pname],['Motor da física',C.motor&&C.motor.nome==='C'?`C compilado · ${C.motor.threads} núcleos`:'JavaScript (navegador)'],['Modo de AVC',C.locked||C.stalled?'travado':'livre']);
@@ -155,25 +164,25 @@ function renderCompaction(st){
   if(C.proto==='giratorio')rows.push(['Giros',I.ns<I.N?`${I.N} (${I.ns} simulados)`:fmt(I.N,0)]);
   if(I.film!=null)rows.push(['Película de mastique (entre pedras)',fmt(I.film,2)+' mm']);
   if(I.mu!=null)rows.push(['Atrito entre pedras, μ'+(I.tB!=null?` (película de ligante ${fmt(I.tB,3)} mm)`:''),fmt(I.mu,3)]);
-  if(C.Hsolto!=null)rows.push(['Altura solta, após a queda',`${fmt(C.Hsolto,1)} mm · AVC ${fmt(I.AVCsolto,1)}%`]);
-  if(C.proto!=='w')rows.push([C.proto==='marshall'?'Altura após os golpes':'Altura após os giros',`${fmt(C.Hcomp,1)} mm · AVC ${fmt(C.AVCcomp,1)}%`]);
-  if(C.locked){const e=C.esforco*100;rows.push(['AVC alvo',fmt(cfg.avc,1)+'%'],['Esforço de ajuste',pill(e,e<=10,e<=25,fmt(e,0)+'%')]);}
-  else if(C.stalled)rows.push(['AVC alvo',fmt(cfg.avc,1)+'%'],['AVC final (o esqueleto travou)',pill(0,false,false,fmt(C.AVCcp,2)+'%')]);
-  else{const d=C.AVCcp-cfg.avc;rows.push(['AVC previsto',fmt(C.AVCcp,2)+'%'],['AVC de referência (campo AVC)',`${fmt(cfg.avc,1)}% · diferença ${d>=0?'+':''}${fmt(d,2)} pp`]);}
+  if(C.Hsolto!=null)rows.push(['Altura solta, após a queda',`${fmt(C.Hsolto,1)} mm · AVC ${fmt(avc(C.Hsolto),1)}%`]);
+  if(C.proto!=='w')rows.push([C.proto==='marshall'?'Altura após os golpes':'Altura após os giros',`${fmt(C.Hcomp,1)} mm · AVC ${fmt(avc(C.Hcomp),1)}%`]);
+  if(C.locked){const e=C.esforco*100;rows.push([nAlvo,fmt(cfg.avc,1)+'%'],['AVC final',fmt(fim,2)+'%'],['Esforço de ajuste',pill(e,e<=10,e<=25,fmt(e,0)+'%')]);}
+  else if(C.stalled)rows.push([nAlvo,fmt(cfg.avc,1)+'%'],['AVC final (o esqueleto travou)',pill(0,false,false,fmt(fim,2)+'%')]);
+  else{const d=fim-cfg.avc;rows.push([geo?'AVC geométrico previsto':'AVC previsto',fmt(fim,2)+'%'],['AVC de referência (campo AVC)',`${fmt(cfg.avc,1)}% · diferença ${d>=0?'+':''}${fmt(d,2)} pp`]);}
   if(st.pen){const p=st.pen.max*100;rows.push(['Penetração máx. entre pedras (K33)',pill(p,p<=2,p<=4,fmt(p,2)+'% do Min Feret')],['Pares acima de 2%',fmt(st.pen.nBad,0)]);}
   el.innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')+(C.locked&&C.esforco>0.25?'<dt class="warn" style="grid-column:1/-1">A maior parte da compactação veio do ajuste final: os golpes ou giros não chegaram perto do AVC alvo. Veja o modo livre ou a calibração em Avançado.</dt>':'');
   // curva AVC × golpe/giro
   const h=C.hist||[];
-  if(h.length>1){const W=320,Hh=170,ml=34,mr=8,mt=16,mb=26,area=Math.PI*c.R*c.R/1000,Vs=c.V_graudo+c.M,avc=x=>100*(area*x-Vs)/(area*x);
-    const xs=h.map(p=>p[0]),ys=h.map(p=>avc(p[1])).concat([cfg.avc]),xmax=Math.max(...xs),T=niceTicks(Math.max(0,Math.min(...ys)),Math.max(...ys)),ymin=T.lo,ymax=T.hi;
+  if(h.length>1){const W=320,Hh=170,ml=34,mr=8,mt=16,mb=26;
+    const xs=h.map(p=>p[0]),ys=h.map(p=>avc(p[1])).concat(geo?[]:[cfg.avc]),xmax=Math.max(...xs),T=niceTicks(Math.max(0,Math.min(...ys)),Math.max(...ys)),ymin=T.lo,ymax=T.hi;
     const X=x=>ml+x/xmax*(W-ml-mr),Y=y=>mt+(1-(y-ymin)/(ymax-ymin))*(Hh-mt-mb);let g='';
     for(const y of T.ticks){g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${ml-5}" y="${Y(y)+3}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmt(y,T.dec)}</text>`;}
     [0,xmax/2,xmax].forEach((x,i)=>{g+=`<text x="${X(x)}" y="${Hh-8}" text-anchor="${['start','middle','end'][i]}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${fmt(x,0)}</text>`;});
     if(C.proto==='marshall'){const m=xmax/2;g+=`<line x1="${X(m)}" x2="${X(m)}" y1="${mt}" y2="${Hh-mb}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;}
-    g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(cfg.avc)}" y2="${Y(cfg.avc)}" stroke="var(--fg)" stroke-dasharray="4 3"/>`;
+    if(!geo)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(cfg.avc)}" y2="${Y(cfg.avc)}" stroke="var(--fg)" stroke-dasharray="4 3"/>`;
     const pts=h.map(p=>`${X(p[0]).toFixed(1)},${Y(avc(p[1])).toFixed(1)}`).join(' ');
     g+=`<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/>`+h.map(p=>`<circle cx="${X(p[0])}" cy="${Y(avc(p[1]))}" r="2.3" fill="var(--accent)"/>`).join('');
-    $('cchart').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="AVC por golpe ou giro"><text x="${ml}" y="10" font-size="10" fill="var(--muted)">AVC (%) × ${C.proto==='marshall'?'golpes acumulados (faces 1 e 2)':'giros'} · tracejado: AVC alvo</text>${g}</svg>`;}
+    $('cchart').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="AVC por golpe ou giro"><text x="${ml}" y="10" font-size="10" fill="var(--muted)">AVC (%) × ${C.proto==='marshall'?'golpes acumulados (faces 1 e 2)':'giros'}${geo?'':' · tracejado: AVC alvo'}</text>${g}</svg>`;}
   else $('cchart').innerHTML='';
   // perfil vertical (K31): AVC por fatia de altura, da base ao topo
   const p=st.vprofile;if(!p){$('vprof').innerHTML='';return;}
@@ -255,7 +264,7 @@ function setStage(s,pct,text){
   s=STAGE_ALIAS[s]||s;const i=STAGES.indexOf(s);tempoEtapa(s);
   document.querySelectorAll('#steps li').forEach((li,k)=>{li.classList.toggle('done',k<i);li.classList.toggle('on',k===i);});
   const [a,b]=STAGE_W[s]||[0,100];$('pbar').style.width=(a+(b-a)*Math.min(Math.max(pct||0,0),1))+'%';
-  if(text!=null)$('ptext').textContent=text;
+  if(text!=null)$('ptext').textContent=txtDem(text);
 }
 function generate(opts){
   const {cfg,errs}=readForm();showErrs(errs);

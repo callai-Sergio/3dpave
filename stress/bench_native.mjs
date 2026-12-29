@@ -10,7 +10,7 @@ let ref = null;
 for (const t of threads) {
   const r = runCase(Object.assign({}, spec, { threads: t }));
   if (r.status !== 'ok') { console.log(`threads ${t}: ${r.status} ${r.error}`); continue; }
-  const st = r.res.st, nat = r.probe.native, key = `${st.comp.AVCcp.toFixed(12)} ${st.Vagg.toFixed(9)}`;
+  const st = r.res.st, nat = r.probe.native, key = `${st.AVC.toFixed(12)} ${st.Vagg.toFixed(9)}`;
   if (!ref) ref = key;
-  console.log(`threads ${String(t).padStart(3)}: DEM ${nat.tDem.toFixed(1)} s · total ${r.wall.toFixed(1)} s · NA ${r.res.NA} · AVC ${st.comp.AVCcp.toFixed(3)}% · K33 ${(st.pen.max * 100).toFixed(2)}% · ${key === ref ? 'idêntico' : 'DIFERENTE'}`);
+  console.log(`threads ${String(t).padStart(3)}: DEM ${nat.tDem.toFixed(1)} s · total ${r.wall.toFixed(1)} s · NA ${r.res.NA} · AVC ${st.AVC.toFixed(3)}% · K33 ${(st.pen.max * 100).toFixed(2)}% · ${key === ref ? 'idêntico' : 'DIFERENTE'}`);
 }

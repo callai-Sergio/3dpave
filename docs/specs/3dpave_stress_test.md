@@ -71,7 +71,7 @@ Pass condition: either a clear validation message or a valid run. Never a hang o
 
 | KPI | Definition | Pass | Warn | Break |
 |---|---|---|---|---|
-| K1 AVC error | \|AVC_real − AVC_target\| (pp) | ≤ 0,1 | ≤ 0,3 | > 0,3 |
+| K1 AVC error (locked AVC only; official ruler, by dimensions for targets > 10 %) | \|AVC_real − AVC_target\| (pp) | ≤ 0,1 | ≤ 0,3 | > 0,3 |
 | K2 Aggregate volume closure | (V_agg,voxel + overlap − V_graúdo) / V_graúdo | ≤ 2 % | ≤ 5 % | > 5 % |
 | K3 Mastic volume error | (V_mast − M) / M | ≤ 3 % | ≤ 6 % | > 6 % |
 | K4 Fraction mass closure | max over fractions \|m_sampled − m_target\| / m_particle,max | ≤ 1 particle | ≤ 2 | > 2 |
@@ -110,7 +110,7 @@ These are the KPIs that catch category D.
 |---|---|---|---|
 | K21 Wall time, total and per stage (shapes, DEM, paint, bubbles, mesh) | `tDem` plus stage timers | ≤ 3 min | ≤ 30 min |
 | K22 Peak worker heap | `performance.memory` / Node `--max-old-space-size` | < 1 GB | < 2,5 GB |
-| K23 Void mesh triangles | `mE.idx.length/3` | ≤ 250 k | ≤ 250 k (break if step > 4 was hit) |
+| K23 Void mesh triangles (voids + bubbles, scaled to the 250 g volume) | `mE.idx.length/3` + 80 per bubble | ≤ 250 k | ≤ 250 k (break if step > 4 was hit) |
 | K24 Crash/hang rate | (A + B) / runs per cell | 0 | 0 |
 | K25 Seed variance | CV over 5 seeds of NA, K7, K14, B_real | < 5 % (NA), < 20 % (others) | — |
 | K26 Determinism | same seed, same inputs → bit-identical NA and phase counts | identical | — |

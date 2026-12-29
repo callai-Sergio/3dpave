@@ -138,7 +138,7 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
 <div class="wrap">
   <header>
     <h1>3dpave <span>– Virtual Marshall</span><span class="lang" role="group" aria-label="Idioma / Language"><button type="button" class="btn icon" data-lang="pt">PT</button><button type="button" class="btn icon" data-lang="en">EN</button></span></h1>
-    <div class="spec"><b class="nome" id="h-nome">C-12,5</b> · <span id="h-spec">DNIT 031/2024-ES · Faixa C-12,5 · calcário · Wan et al. (2024)</span></div>
+    <div class="spec"><b class="nome" id="h-nome">C-12,5</b> · <span id="h-spec">DNIT 031/2024-ES · Faixa C-12,5 · formas reais (F001 + F004)</span></div>
   </header>
 
   <div class="grid">
@@ -258,10 +258,11 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
             <div class="field"><label for="f-nome">Nome</label><input type="text" id="f-nome"></div>
             <div class="field"><label for="f-seed">Semente aleatória</label><input type="text" class="numin" id="f-seed" inputmode="numeric" value="2024"></div>
             <div class="field wide"><label for="f-lib">Agregado (forma)</label>
-              <select id="f-lib"><optgroup label="Formas reais medidas"><option value="RS">Diabásio SMA, tomografia F001</option><option value="RT">Todas: F001 + STL F004</option></optgroup><optgroup label="Formas previstas por Wan et al. (Tabela 2)"><option value="WL" selected>Calcário (L1–L5)</option><option value="WG">Granito (G1–G5)</option></optgroup></select>
+              <select id="f-lib"><optgroup label="Formas reais medidas"><option value="RS">Diabásio SMA, tomografia F001</option><option value="RT" selected>Todas: F001 + STL F004</option></optgroup><optgroup label="Formas previstas por Wan et al. (Tabela 2)"><option value="WL">Calcário (L1–L5)</option><option value="WG">Granito (G1–G5)</option></optgroup></select>
               <span class="note">Formas reais: cascas convexas medidas (tomografia F001 e STL F004), reduzidas até o volume real da pedra, com o Min Feret pela Weibull ajustada aos dados. [W]: forma prevista pelo paper (Min Feret e AR por Weibull truncada, espessura h).</span></div>
             <div class="field"><label for="f-pb">Teor de betume (% da massa)</label><input type="text" class="numin" id="f-pb" inputmode="decimal"><span class="err" id="e-pb"></span></div>
-            <div class="field"><label for="f-avc">Vazios de ar alvo, AVC (%)</label><input type="text" class="numin" id="f-avc" inputmode="decimal"><span class="err" id="e-avc"></span></div>
+            <div class="field"><label for="f-avc">Vazios de ar alvo, AVC (%)</label><input type="text" class="numin" id="f-avc" inputmode="decimal"><span class="err" id="e-avc"></span>
+              <span class="note">Sem as reentrâncias da superfície, como no ensaio de superfície seca. Acima de 10%, geométrico (EN 12697-6).</span></div>
             <div class="field"><label for="f-ra">Densidade do agregado (g/cm³)</label><input type="text" class="numin" id="f-ra" inputmode="decimal"><span class="err" id="e-ra"></span></div>
             <div class="field"><label for="f-rb">Densidade do betume (g/cm³)</label><input type="text" class="numin" id="f-rb" inputmode="decimal"><span class="err" id="e-rb"></span></div>
             <div class="field wide"><label for="f-proto">Compactação</label>
@@ -297,9 +298,9 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
                 <div class="field" data-man><label for="f-bSc">BSc, escala (mm)</label><input type="text" class="numin" id="f-bSc" inputmode="decimal" value="1,0"></div>
                 <div class="field" data-man><label for="f-bSh">BSh, forma</label><input type="text" class="numin" id="f-bSh" inputmode="decimal" value="1,5"></div>
                 <div class="field wide" data-proto="marshall giratorio"><span class="note">Calibração do modelo do mastique. As pedras do DEM são cerca de 1000 vezes mais moles que as reais, então a energia do soquete e a pressão do giratório entram escaladas.</span></div>
-                <div class="field" data-proto="marshall giratorio"><label for="f-lam">Película de mastique, λ</label><input type="text" class="numin" id="f-lam" inputmode="decimal" value="0,55"></div>
+                <div class="field" data-proto="marshall giratorio"><label for="f-lam">Película de mastique, λ</label><input type="text" class="numin" id="f-lam" inputmode="decimal" value="0,56"></div>
                 <div class="field" data-proto="marshall giratorio"><label for="f-etak">Fator de viscosidade</label><input type="text" class="numin" id="f-etak" inputmode="decimal" value="1"></div>
-                <div class="field" data-proto="marshall"><label for="f-escE">Escala de energia do soquete</label><input type="text" class="numin" id="f-escE" inputmode="decimal" value="0,002"></div>
+                <div class="field" data-proto="marshall"><label for="f-escE">Escala de energia do soquete</label><input type="text" class="numin" id="f-escE" inputmode="decimal" value="0,0015"></div>
                 <div class="field" data-proto="giratorio"><label for="f-escP">Escala de pressão</label><input type="text" class="numin" id="f-escP" inputmode="decimal" value="0,001"></div>
                 <div class="field wide" data-proto="w"><label class="chk" style="border:0;padding:0;background:none"><input type="checkbox" id="f-seg" checked> Força radial (efeito castanha-do-pará, [W] §3.3)</label></div>
                 <div class="field wide" data-proto="w"><label for="f-segk">Intensidade: <span id="v-segk" class="num">1,0</span></label><input type="range" id="f-segk" min="0" max="2" step="0.1" value="1"></div>
@@ -357,7 +358,7 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
         <ul class="lim" style="margin-top:6px">
           <li>Avançado guarda os parâmetros de calibração do mastique (película λ, viscosidade, escalas de energia e de pressão). Mude só se for calibrar contra o laboratório.</li>
           <li>Simulações longas e grades de casos rodam no servidor, com o núcleo em C (native/mdsim.c) e o harness stress/.</li>
-          <li>O AVC previsto no modo livre depende da calibração. Hoje ela foi feita só com os dados de Albayati (2024), betume 60/70.</li>
+          <li>O AVC previsto no modo livre depende da calibração. Hoje ela foi feita só com os dados Marshall de Albayati (2024), betumes 60/70 e 40/50, com 4,0 a 5,5% de betume.</li>
           <li>As propriedades da ficha Extra (Awuah et al.) usam só o mastique e o número de agregados: não veem a forma das pedras.</li>
         </ul></details>
       </section>
@@ -366,8 +367,9 @@ ul.lim,ol.lim{margin:0;padding-left:18px;font-size:12px;color:var(--muted);displ
           <li>Base: Wan et al. (2024), [W]. Só agregados com Min Feret ≥ 2 mm são simulados; betume, fíler e finos formam o mastique.</li>
           <li>Protocolo [W]: sem gravidade e sem atrito; pistões até AVC = 50% pela Eq. (1), depois força crescente até o AVC alvo.</li>
           <li>Marshall e giratório: queda com gravidade, DEM de cascas convexas com película de mastique viscosa (A-VTS e Krieger–Dougherty) e coesiva, como em Komaragiri et al. (2021).</li>
-          <li>O mastique é pintado a partir das bordas dos agregados e das paredes; as bolhas seguem as Eqs. (3)–(5).</li>
-          <li>Diferença de [W] §3.6: aqui as faces dos pistões pesam menos na pintura (Peso das faces, em Avançado), para deixar vazios junto às faces como na tomografia de CPs reais.</li>
+          <li>O mastique é pintado a partir das bordas dos agregados; as bolhas seguem as Eqs. (3)–(5).</li>
+          <li>Diferença de [W] §3.6: aqui as paredes e as faces não atraem mastique, para deixar vazios junto à superfície como na tomografia de CPs reais.</li>
+          <li>O AVC do app desconta as reentrâncias da superfície (vazios da casca que abrem para fora), como no ensaio de superfície saturada seca. O AVC geométrico, do cilindro inteiro, aparece à parte em Vazios e bolhas.</li>
           <li>A Weibull truncada não reproduz os maiores agregados de cada classe ([W] §5).</li>
           <li>A força radial de [W] foi calibrada só com a mistura 1 e 50 golpes por face. Aqui ela é ajustável.</li>
           <li>Faixas granulométricas: biblioteca gradlib (DNIT, AASHTO, TL Asphalt-StB). Valores K ainda precisam ser conferidos na norma.</li>

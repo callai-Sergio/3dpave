@@ -105,13 +105,13 @@ function buildTimeline(A){
   return {T,f0,key};
 }
 // curva de vazios na animação (Marshall e giratório): AVC pela altura da mistura em cada quadro (lo e hi gravados em Z) contra
-// golpes ou giros acumulados, desenhada até o quadro mostrado. É o AVC geométrico: a textura da superfície conta como vazio.
-// O AVC do CP sem as reentrâncias (3.3) só existe no fim, depois dos voxels, e aparece à parte
+// golpes ou giros acumulados, desenhada até o quadro mostrado. A textura da superfície,
+// medida no CP pronto, é descontada em todos os quadros (avcDaAltura), e a curva termina no AVC oficial
 let aCurve=null;
 function buildAvcCurve(r,A){
   const C=r.st.comp,c=lastCfg&&lastCfg.comp;
   if(!C||!c||(C.proto!=='marshall'&&C.proto!=='giratorio'))return null;
-  const area=Math.PI*c.R*c.R/1000,Vs=c.V_graudo+c.M,avc=H=>100*(area*H-Vs)/(area*H),nf=A.nf,f0=aTL.f0,T=aTL.T;
+  const avc=avcDaAltura(r.st,c),nf=A.nf,f0=aTL.f0,T=aTL.T;
   const nb=(C.info&&C.info.golpes)||0,X=new Float64Array(nf),V=new Float64Array(nf);
   const xOf=t=>{let m=/^Golpes? (\d+)(?:–(\d+))? de (\d+) · face (\d)/.exec(t);if(m)return (+m[4]-1)*+m[3]+ +(m[2]||m[1]);
     m=/^Giro (\d+) de/.exec(t);return m?+m[1]:null;};
@@ -144,9 +144,9 @@ function drawAvcCurve(f,alvo){
     g+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>`;}
   g+=`<circle cx="${X(xc)}" cy="${Y(vc)}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="1.5"/>`;
   const unid=a.proto==='marshall'?'golpes (faces 1 e 2)':'giros';
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Curva de vazios na compactação"><text x="${ml}" y="11" font-size="10" fill="var(--muted)">AVC geométrico (%) × ${unid}</text>`+
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Curva de vazios na compactação"><text x="${ml}" y="11" font-size="10" fill="var(--muted)">AVC (%) × ${unid}</text>`+
     `<text x="${W-mr}" y="11" text-anchor="end" font-size="12" font-weight="600" fill="var(--accent)" font-family="IBM Plex Mono,monospace">${fmt(vc,1)}%</text>${g}</svg>`+
-    `<div class="note" style="font-size:11px;margin-top:2px">○ AVC (sem as reentrâncias) do CP pronto: ${fmt(a.final,2)}%</div>`;
+    `<div class="note" style="font-size:11px;margin-top:2px">○ AVC do CP pronto: ${fmt(a.final,2)}%. Curva sem as reentrâncias da superfície, medidas no fim.</div>`;
 }
 function syncTilt(){
   const g=aProto==='giratorio'&&!!mold;$('tiltopt').hidden=!g;$('tiltnote').hidden=!(g&&tiltEx&&viewMode==='a');
@@ -244,7 +244,7 @@ function setFrame(f){
   foot.visible=hz!=null&&ok(hz);shaft.visible=foot.visible&&haste;
   if(foot.visible){foot.position.set(ox(hz),oy(hz),hz+dir*2);shaft.position.set(0,0,hz+dir*49);}
   drawAvcCurve(f);
-  $('frame').value=k;$('fnum').textContent=`${k+1-aTL.f0} / ${A.nf-aTL.f0}`;$('flabel').textContent=l10n(A.txt[u>0?k1:k]);dirty=true;
+  $('frame').value=k;$('fnum').textContent=`${k+1-aTL.f0} / ${A.nf-aTL.f0}`;$('flabel').textContent=l10n(txtDem(A.txt[u>0?k1:k]));dirty=true;
 }
 function setViewMode(m){
   stopAnim();if(!result||!mold||m===viewMode)return;

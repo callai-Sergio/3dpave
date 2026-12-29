@@ -45,7 +45,7 @@ Regenerates the Phase 1 design (`grids/screening.json`).
 | `synth` | `{dmax, p2, shape: dense \| gap \| single}` synthetic curve | |
 | `grad` | `[[sieve_mm, passing_%], ...]` | |
 | `pb`, `avc`, `ra`, `rb` | as in the app | 5,5 · 4 · 2,70 · 1,04 |
-| `lib` | `WL` limestone, `WG` granite | `WL` |
+| `lib` | `RT` measured shapes (F001 + F004), `RS` measured diabase, `WL` limestone, `WG` granite | `RT` |
 | `size` | `p` 250 g Ø65, `w` 1000 g Ø102 | `p` |
 | `mass`, `D` | override specimen mass (g) and mould (mm) | |
 | `bub` | `{mode: auto \| manual \| off, B, BScmm, BSh}` | auto |
@@ -55,8 +55,8 @@ Regenerates the Phase 1 design (`grids/screening.json`).
 | `proto` | `w` [W] pistons, `marshall`, `giratorio` | `w` |
 | `avcMode` | `travado` (ends at the target AVC) or `livre` (AVC from the blows/gyrations) | `travado` |
 | `grade`, `temp` | binder grade and compaction temperature (°C) for the mastic viscosity | `50/70`, EN 12697-35 reference |
-| `mastic` | `{lam, etaK, kf, coh, mu}` mastic film and viscosity calibration (λ from the A5 calibration) | 0,55 · 1 · 0,05 · 0,005 · 0,2 |
-| `marshall` | `{golpes, sim, escE}` blows per face, simulated blows (0 = all), hammer energy scale | 75 · 0 · 0,002 |
+| `mastic` | `{lam, etaK, kf, coh, mu}` mastic film and viscosity calibration (λ and escE from the A17 recalibration, Phase 2) | 0,56 · 1 · 0,05 · 0 · 0,1 |
+| `marshall` | `{golpes, sim, escE}` blows per face, simulated blows (0 = all), hammer energy scale | 75 · 0 · 0,0015 |
 | `gir` | `{N, sim, P, escP, ang, Tg}` gyrations, simulated, pressure kPa, scale, internal angle °, simulated period s | 100 · 30 · 600 · see app · 1,16 · 0,04 |
 | `skipValidation` | run even if the app's form would refuse the input | false |
 
