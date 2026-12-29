@@ -3,13 +3,14 @@
 1. Copia ../3dpave_app.html para src/pave3d/web/, trocando o three.js da CDN pela cópia
    local (vendor/three.min.js, r128, MIT), para o app abrir sem internet.
 2. Compila o núcleo em C (../native/mdsim.c) para src/pave3d/bin/ com o gcc (no Windows, o WinLibs),
-   com -march=x86-64-v2 -ffp-contract=off para rodar em qualquer PC x86-64 recente com a mesma saída. Sem gcc, o pacote sai sem o mdsim e a física
-   roda em JavaScript.
+   com -march=x86-64-v2 -ffp-contract=off para rodar em qualquer PC x86-64 recente com a mesma saída. Sem gcc o build
+   para (o mdsim não fica mais no Git); com --sem-mdsim o pacote sai sem ele e a física roda em JavaScript, bem mais lenta.
+   As pastas src/pave3d/web/ e src/pave3d/bin/ são só saída deste script (ignoradas pelo Git).
 3. Gera o wheel e o sdist (python -m build).
 4. Com --exe, gera dist/3dpave.exe com o PyInstaller (Windows, sem precisar de Python).
 5. Zip para os colegas: LEIA-ME, protocolo de teste, wheel e o .exe (se gerado).
 
-Rode na pasta pacote/:  python build_pacote.py [--exe]
+Rode na pasta pacote/:  python build_pacote.py [--exe] [--sem-mdsim]
 Antes, rode `node build.mjs` na raiz para o HTML estar atualizado.
 """
 import glob
@@ -78,10 +79,16 @@ def compilar_mdsim():
     bindir = os.path.join(AQUI, 'src', 'pave3d', 'bin')
     os.makedirs(bindir, exist_ok=True)
     nome = 'mdsim.exe' if os.name == 'nt' else 'mdsim'
+    for velho in ('mdsim.exe', 'mdsim'):
+        if os.path.exists(os.path.join(bindir, velho)):
+            os.remove(os.path.join(bindir, velho))
     cc = gcc()
     if not cc:
-        print('gcc não encontrado: o pacote sai sem o mdsim (física em JavaScript)')
-        return
+        if '--sem-mdsim' in sys.argv[1:]:
+            print('gcc não encontrado: o pacote sai sem o mdsim (física em JavaScript, bem mais lenta)')
+            return
+        sys.exit('gcc não encontrado: instale o WinLibs (winget install BrechtSanders.WinLibs.POSIX.UCRT) e rode de novo,\n'
+                 'ou passe --sem-mdsim para gerar o pacote só com a física em JavaScript (bem mais lenta).')
     env = dict(os.environ, PATH=os.path.dirname(cc) + os.pathsep + os.environ.get('PATH', ''))
     estatico = ['-static'] if os.name == 'nt' else []
     # -ffp-contract=off: sem fundir a*b+c (FMA), para qualquer máquina e qualquer -march darem a mesma saída

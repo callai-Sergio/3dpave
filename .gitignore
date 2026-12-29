@@ -19,5 +19,7 @@ stress/logs/
 .claude/settings.local.json
 node_modules/
 
-# cópia gerada pelo build_pacote.py a partir de exemplos/ (Git LFS)
-pacote/src/pave3d/web/exemplos/
+# gerados pelo build_pacote.py (HTML da raiz, three.js de vendor/, exemplos/ e o mdsim compilado): fora do Git para
+# ninguém abrir uma cópia velha (o teste_servidor.py serve esta pasta)
+pacote/src/pave3d/web/
+pacote/src/pave3d/bin/
