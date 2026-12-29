@@ -7,7 +7,7 @@ Uma página só: o que vale hoje e o que está em aberto. Ao fechar um bloco, **
 - **Calibração:** λ 0,56 e escE 0,0015, com a opção (c) do atrito (A16). Albayati, Marshall 75 golpes, 6 sementes: erro médio 0,39 pp no 60/70 e 0,18 pp no 40/50.
 - **Formas:** o padrão é RT (medidas, F001 + F004), a única forma em que a calibração vale. Com calcário (WL), o AVC sai ~4,3 pp alto no 60/70.
 - **Exemplos:** os 6 usam RT e a calibração nova, semente 2024.
-- **Núcleo C:** threads acima dos núcleos livres travam o mdsim. A S2t (pontos de prova sob demanda) está no PR 7, à espera da prova com 16 threads no vid1.
+- **Núcleo C:** threads acima dos núcleos livres travam o mdsim. A S2t (PR 7) está provada: 30 de 30 comparações iguais no vid1 (5 casos, 1/4/16 threads, native e x86-64-v2, 2026-12-29). O ganho de tempo com 16 threads ficou dentro do ruído (+4 % e −8 % em duas rodadas do m1200).
 - **Verificação automática:** `.github/workflows/verificar.yml` roda em todo PR: HTML em dia com `src/`, golden (JS e C) e saída igual com 1 e 4 threads (`stress/cref/ci.sh`).
 - **Pacote:** `pacote/src/pave3d/web/` e `bin/` são gerados pelo `build_pacote.py` e não ficam no Git. Sem gcc o build para (`--sem-mdsim` gera só com JavaScript). O `3dpave_app.html` da raiz continua versionado.
 - **Licença:** todos os direitos reservados (`LICENSE`, escolha do Sergio em 2026-12-29).
@@ -16,10 +16,10 @@ Uma página só: o que vale hoje e o que está em aberto. Ao fechar um bloco, **
 1. **Golden do Windows:** a referência win32 é a antiga. No PC: `node stress/golden.mjs --record`.
 2. **Física:** Pb 4,0 % ainda densa demais (−0,78 pp) e inclinação 31 % abaixo da do laboratório no 60/70.
 3. **Sem conferir com a calibração nova:** misturas [W] (usam WL/WG), granito (WG) e giratório contra dados publicados (A13).
-4. **Medir no PC:** `pacote/medir_threads.py` (vem no PR 7), para decidir a fase de velocidade.
+4. **Medir no PC:** `pacote/medir_threads.py`, para decidir a fase de velocidade.
 5. **Fase 4 (velocidade):** O1 (cache de resultados) e O6 (mistura solta guardada); S2k/S2l/S6c mudam o resultado, então só com calibração reduzida.
 6. **Fase 5 (app e versão nova):** abrir com um exemplo, botão Cancelar, 3 sementes, aviso fora da faixa calibrada, `.exe` novo.
-7. **PR 7:** juntar depois da prova com 16 threads no vid1.
+7. **Sem teste no Windows:** núcleos P no `app.py` (S2v), `medir_threads.py` e o build do pacote sem os gerados no Git.
 
 ## Onde estão as coisas
 - vid1: `~/workspace/3dpave_fase2` e `~/workspace/3dpave_fase2_rt`; os `.jsonl` da fase 2 só existem lá (`stress/results/fase2_*.jsonl`).
