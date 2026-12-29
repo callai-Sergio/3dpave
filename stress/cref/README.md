@@ -10,3 +10,5 @@ Para mudanças de velocidade (categoria I): o resultado tem de ser byte a byte i
 Mudança só na gravação dos quadros da animação (`recSnap`): a saída muda de tamanho; comparar com `python3 -I stress/cref/outeq_fisica.py <base.out> <nova.out>`, que confere tudo menos os quadros (posições finais, curva, traço e cabeçalho).
 
 Perfil sem `perf` (bloqueado no vid1): `gcc -O2 -shared -fPIC -o sampler.so stress/cref/sampler.c -ldl`, compilar o mdsim com `-g`, rodar com `SAMPLE_OUT=s.txt LD_PRELOAD=./sampler.so` e 1 thread, e somar as linhas com `addr2line -e <bin> -f`.
+
+Prova curta: `bash stress/cref/ci.sh` (3 casos de 120 g, 1 e 4 threads, x86-64-v2 e v3, cerca de 2 min em 4 núcleos). É a que roda no GitHub em todo PR; não substitui a prova completa acima.
