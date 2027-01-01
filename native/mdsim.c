@@ -4,7 +4,8 @@
    As formas, o sorteio das partículas e a coluna solta continuam no JavaScript; este programa recebe as partículas
    já colocadas e devolve o CP compactado, a curva de compactação, os quadros da animação e a penetração pela casca (K33).
 
-   Uso:  mdsim entrada.bin saida.bin [núcleos]
+   Uso:  mdsim entrada.bin saida.bin [núcleos] [mistura.bin]
+   mistura.bin (O6, Marshall e giratório): se guarda a mistura solta desta entrada, o cálculo começa dela; senão, é calculada e guardada ali.
    Progresso no stderr, uma linha por evento:  P<TAB>estágio<TAB>fração<TAB>texto
 
    Paralelismo determinístico: cada contato grava a sua força num registro próprio e cada partícula soma os seus registros
@@ -133,6 +134,12 @@ static void pointsNeeded(Sim *S){
 }
 static void rotations(Sim *S){rotationsChk(S,0,NULL);}
 
+/* vetores por par (candidatos, forças e rascunho da varredura), com folga para a lista crescer */
+static void allocPairs(Sim *S){
+  if(S->npairs+1>S->capPS){S->capPS=2*S->npairs+2;S->candPS=xrealloc(S->candPS,sizeof(int)*S->capPS);S->candPS2=xrealloc(S->candPS2,sizeof(int)*S->capPS);S->candN=xrealloc(S->candN,sizeof(int)*S->capPS);S->candCap=xrealloc(S->candCap,sizeof(int)*S->capPS);S->candN2=xrealloc(S->candN2,sizeof(int)*S->capPS);S->pairSt=xrealloc(S->pairSt,S->capPS);S->bufT=xrealloc(S->bufT,S->capPS);S->bufO=xrealloc(S->bufO,sizeof(int)*S->capPS);S->work=xrealloc(S->work,sizeof(int)*S->capPS);S->pairNOn=xrealloc(S->pairNOn,sizeof(int)*S->capPS);}
+  if(S->npairs>S->capPairF){S->capPairF=2*S->npairs+16;S->pairF=xrealloc(S->pairF,sizeof(double)*10*S->capPairF);
+    S->pairG=xrealloc(S->pairG,sizeof(double)*S->capPairF);S->pairD=xrealloc(S->pairD,sizeof(double)*6*S->capPairF);S->pairOn=xrealloc(S->pairOn,S->capPairF);}
+}
 /* lista de pares (grade de células) e o CSR partícula → pares; a ordem é sempre a mesma (blocos de partículas concatenados em ordem) */
 #define PB_CHUNK 32
 static void buildPairs(Sim *S,double skin){
@@ -173,9 +180,7 @@ static void buildPairs(Sim *S,double skin){
   int *fill=xmalloc(sizeof(int)*n);for(int i=0;i<n;i++)fill[i]=S->pStart[i];
   for(int p=0;p<S->npairs;p++){S->pList[fill[S->pairs[2*p]]++]=2*p;S->pList[fill[S->pairs[2*p+1]]++]=2*p+1;}
   free(fill);
-  if(S->npairs+1>S->capPS){S->capPS=2*S->npairs+2;S->candPS=xrealloc(S->candPS,sizeof(int)*S->capPS);S->candPS2=xrealloc(S->candPS2,sizeof(int)*S->capPS);S->candN=xrealloc(S->candN,sizeof(int)*S->capPS);S->candCap=xrealloc(S->candCap,sizeof(int)*S->capPS);S->candN2=xrealloc(S->candN2,sizeof(int)*S->capPS);S->pairSt=xrealloc(S->pairSt,S->capPS);S->bufT=xrealloc(S->bufT,S->capPS);S->bufO=xrealloc(S->bufO,sizeof(int)*S->capPS);S->work=xrealloc(S->work,sizeof(int)*S->capPS);S->pairNOn=xrealloc(S->pairNOn,sizeof(int)*S->capPS);}
-  if(S->npairs>S->capPairF){S->capPairF=2*S->npairs+16;S->pairF=xrealloc(S->pairF,sizeof(double)*10*S->capPairF);
-    S->pairG=xrealloc(S->pairG,sizeof(double)*S->capPairF);S->pairD=xrealloc(S->pairD,sizeof(double)*6*S->capPairF);S->pairOn=xrealloc(S->pairOn,S->capPairF);}
+  allocPairs(S);
   memcpy(S->posB,S->pos,sizeof(double)*3*n);S->candStale=1;S->built=1;S->builtRange=S->pairRange;
 }
 
@@ -656,10 +661,85 @@ static double deposit(Sim *S,const Cfg *c,Rec *rec,double tt){
   return tt;
 }
 
+/* ---------- mistura solta guardada (O6) ----------
+   Reunir a mistura e deixá-la cair no molde não depende da compactação (golpes, giros, energia, pressão, modo e AVC alvo). O
+   estado inteiro logo depois da queda vai para um arquivo: partículas, listas de pares e candidatos com as posições de
+   referência delas, quadros da animação e traço. Assim a compactação continua dos mesmos bits e a saída é igual à do cálculo
+   desde o começo. A chave no arquivo cobre tudo de que a queda depende; se não bater, a mistura é calculada de novo.
+   Ao mudar a física da queda ou o que é guardado aqui, subir SOLTA_VER. */
+#define SOLTA_MAGIC 0x41544C53u
+#define SOLTA_VER 1u
+#define SOLTA_NK 25
+static const char *soltaArq=NULL;static double soltaK[SOLTA_NK];
+static uint64_t fnv(uint64_t h,const void *p,size_t m){const unsigned char *b=p;for(size_t i=0;i<m;i++){h^=b[i];h*=1099511628211ull;}return h;}
+#define FNV0 14695981039346656037ull
+static void soltaChave(const Sim *S,const Cfg *c,int seed){
+  uint64_t h=FNV0;int n=S->n;
+  for(int t=0;t<S->ntpl;t++){const Tpl *T=S->tpls+t;h=fnv(h,&T->npr,sizeof(int));h=fnv(h,&T->npl,sizeof(int));h=fnv(h,T->pr,sizeof(double)*3*T->npr);h=fnv(h,T->pl,sizeof(double)*4*T->npl);
+    h=fnv(h,&T->vol,8);h=fnv(h,T->I,24);h=fnv(h,&T->area,8);h=fnv(h,&T->rmax,8);}
+  h=fnv(h,S->tpl,sizeof(int)*n);h=fnv(h,S->sc,sizeof(double)*n);h=fnv(h,S->mass,sizeof(double)*n);h=fnv(h,S->pos,sizeof(double)*3*n);h=fnv(h,S->q,sizeof(double)*4*n);
+  double k[SOLTA_NK]={c->R,c->dt,c->coat,c->Vg,c->M,c->lam,c->kfr,c->eta,c->coh,c->mu,c->Vb,c->muS,c->hMu,c->pMu,c->gT,c->etaK,c->aEta,c->etaRef,c->qEta,c->tRef,seed,n,S->ntpl,(double)(h>>32),(double)(h&0xffffffffu)};
+  memcpy(soltaK,k,sizeof k);
+}
+/* o mesmo percurso serve para gravar (em memória) e para ler: cada campo passa por soltaIO */
+typedef struct{unsigned char *b;size_t n,cap;int ler,mal;}SBuf;
+static void soltaIO(SBuf *B,void *p,size_t m){
+  if(B->ler){if(B->mal||m>B->cap-B->n){B->mal=1;return;}if(m)memcpy(p,B->b+B->n,m);}
+  else{if(B->n+m>B->cap){B->cap=2*B->cap+m+4096;B->b=xrealloc(B->b,B->cap);}if(m)memcpy(B->b+B->n,p,m);}
+  B->n+=m;}
+#define SIO(x) soltaIO(B,&(x),sizeof(x))
+#define SIOV(p,m) soltaIO(B,(p),sizeof(*(p))*(size_t)(m))
+static void soltaEstado(SBuf *B,Sim *S,Rec *rec,double *tt){
+  int n=S->n,np,nc;
+  SIO(*tt);SIOV(S->pos,3*n);SIOV(S->q,4*n);SIOV(S->vel,3*n);SIOV(S->w,3*n);
+  SIO(S->zb);SIO(S->zp);SIO(S->hv);SIO(S->vs);SIO(S->tilt);SIO(S->phi);SIO(S->vcap);SIO(S->lastKick);SIO(S->rk);
+  /* listas de pares e de candidatos */
+  SIO(S->candStale);SIO(S->built);SIO(S->pairRange);SIO(S->builtRange);SIO(S->npairs);SIO(S->ncand);SIO(S->nRelayout);np=S->npairs;if(B->mal)return;
+  if(B->ler){S->capPairs=2*np+1024;S->pairs=xrealloc(S->pairs,sizeof(int)*S->capPairs);S->pList=xrealloc(S->pList,sizeof(int)*(2*np+1));allocPairs(S);}
+  SIOV(S->posB,3*n);SIOV(S->stale,n);SIOV(S->pairs,2*np);SIOV(S->pStart,n+1);SIOV(S->pList,2*np);
+  SIOV(S->candPS,np+1);SIOV(S->candN,np);SIOV(S->candCap,np);if(B->mal)return;
+  nc=S->candPS[np];
+  if(B->ler){S->capCand=nc+nc/2+256;S->cand=xrealloc(S->cand,sizeof(int)*3*S->capCand);S->candPl=xrealloc(S->candPl,sizeof(short)*4*S->capCand);
+    S->capCandF=S->capCand;S->candF=xrealloc(S->candF,sizeof(double)*10*S->capCandF);S->candSd=xrealloc(S->candSd,S->capCandF);}
+  SIOV(S->cand,3*(size_t)nc);SIOV(S->candPl,4*(size_t)nc);
+  SIOV(S->RmS,9*n);SIOV(S->posS,3*n);SIOV(S->prSX,S->npr);SIOV(S->prSY,S->npr);SIOV(S->prSZ,S->npr);
+  /* quadros da animação e traço já gravados */
+  SIO(rec->nf);SIO(rec->stride);SIO(rec->count);SIO(rec->flip);SIO(rec->ham);SIO(curPhase);SIO(ntrace);if(B->mal)return;
+  if(B->ler){rec->cap=rec->nf+16;rec->P=xrealloc(rec->P,sizeof(float)*3*n*rec->cap);rec->Q=xrealloc(rec->Q,sizeof(float)*4*n*rec->cap);
+    rec->Z=xrealloc(rec->Z,sizeof(float)*6*rec->cap);rec->Fl=xrealloc(rec->Fl,2*rec->cap);rec->txt=xrealloc(rec->txt,sizeof(char*)*rec->cap);
+    captrace=ntrace+256;trace=xrealloc(trace,sizeof(double)*6*captrace);}
+  SIOV(rec->P,(size_t)rec->nf*3*n);SIOV(rec->Q,(size_t)rec->nf*4*n);SIOV(rec->Z,6*rec->nf);SIOV(rec->Fl,2*rec->nf);SIOV(trace,6*ntrace);
+  for(int k=0;k<rec->nf;k++){int m=B->ler?0:(int)strlen(rec->txt[k])+1;SIO(m);if(B->mal)return;if(B->ler)rec->txt[k]=xmalloc(m);SIOV(rec->txt[k],m);}
+}
+typedef struct{uint32_t magic,ver;uint64_t bytes,soma;double k[SOLTA_NK];}SHead;
+/* 1 = mistura lida; 0 = arquivo ausente, de outra mistura, de outra versão ou danificado (nada é alterado em S) */
+static int soltaLer(Sim *S,Rec *rec,double *tt){
+  FILE *f=fopen(soltaArq,"rb");if(!f)return 0;
+  SHead H;SBuf B;memset(&B,0,sizeof B);int ok=fread(&H,sizeof H,1,f)==1&&H.magic==SOLTA_MAGIC&&H.ver==SOLTA_VER&&!memcmp(H.k,soltaK,sizeof soltaK)&&H.bytes<((uint64_t)1<<32);
+  if(ok){B.b=malloc(H.bytes?H.bytes:1);ok=B.b&&fread(B.b,1,H.bytes,f)==H.bytes&&fnv(FNV0,B.b,H.bytes)==H.soma;}
+  fclose(f);
+  if(ok){B.cap=H.bytes;B.ler=1;soltaEstado(&B,S,rec,tt);
+    if(B.mal||B.n!=B.cap){fprintf(stderr,"mistura guardada inconsistente: apague %s\n",soltaArq);exit(4);}} /* soma certa e tamanho errado: só por erro de programação */
+  free(B.b);return ok;
+}
+/* grava ao lado e troca o nome no fim: um cálculo interrompido não deixa meia mistura. Falha de disco só perde a economia */
+static void soltaGravar(Sim *S,Rec *rec,double *tt){
+  SBuf B;memset(&B,0,sizeof B);soltaEstado(&B,S,rec,tt);
+  SHead H;memset(&H,0,sizeof H);H.magic=SOLTA_MAGIC;H.ver=SOLTA_VER;H.bytes=B.n;H.soma=fnv(FNV0,B.b,B.n);memcpy(H.k,soltaK,sizeof soltaK);
+  char *tmp=xmalloc(strlen(soltaArq)+8);sprintf(tmp,"%s.tmp",soltaArq);FILE *f=fopen(tmp,"wb");
+  if(f){int ok=fwrite(&H,sizeof H,1,f)==1&&fwrite(B.b,1,B.n,f)==B.n;ok=!fclose(f)&&ok;remove(ok?soltaArq:tmp);if(ok&&rename(tmp,soltaArq))remove(tmp);}
+  free(tmp);free(B.b);
+}
+static double misturaSolta(Sim *S,const Cfg *c,Rec *rec){
+  double tt=0;
+  if(soltaArq&&soltaLer(S,rec,&tt)){progress("queda",0.97,"Mistura solta guardada de um cálculo anterior",1);return tt;}
+  tt=deposit(S,c,rec,0);if(soltaArq)soltaGravar(S,rec,&tt);return tt;
+}
+
 /* Marshall: golpes do soquete por face, com o molde virado na face 2 */
 static Res protoMarshall(Sim *S,const Cfg *c,Rec *rec){
   Res R;memset(&R,0,sizeof R);double dt=c->dt;int chunk=(int)lround(0.005/dt),chunkB=(int)lround(0.001/dt);
-  MS ms=masticSetup(S,c);double tt=deposit(S,c,rec,0);curPhase=2;
+  MS ms=masticSetup(S,c);double tt=misturaSolta(S,c,rec);curPhase=2;
   int nb=c->golpes,ns=c->gsim>0&&c->gsim<nb?c->gsim:nb;
   /* energia de um golpe real (4,536 kg caindo 457,2 mm = 20,3 J), escalada pela massa do CP e pela escala de carga */
   double Mh=4.536*c->mass/1200,E=c->escE*20.35e6*c->mass/1200*nb/ns,v0=sqrt(2*E/Mh);
@@ -704,7 +784,7 @@ static Res protoMarshall(Sim *S,const Cfg *c,Rec *rec){
 /* giratório: placa de cima por força constante e molde inclinado girando */
 static Res protoGiratorio(Sim *S,const Cfg *c,Rec *rec){
   Res R;memset(&R,0,sizeof R);double dt=c->dt;int chunk=(int)lround(0.005/dt);
-  MS ms=masticSetup(S,c);double tt=deposit(S,c,rec,0);curPhase=2;
+  MS ms=masticSetup(S,c);double tt=misturaSolta(S,c,rec);curPhase=2;
   double lo,hi,Hh;heightOf(S,&lo,&hi,&Hh);double Hsolto=Hh;
   /* o giro simulado dura Tg em vez dos 2 s reais (30 rpm): a viscosidade efetiva é dividida pela compressão de tempo */
   S->eta/=2/c->gTg;
@@ -742,7 +822,7 @@ static double rdD(void){double v;if(fread(&v,8,1,fin)!=1){fprintf(stderr,"entrad
 static void rdDs(double *a,size_t n){if(n&&fread(a,8,n,fin)!=n){fprintf(stderr,"entrada truncada\n");exit(3);}}
 
 int main(int argc,char **argv){
-  if(argc<3){fprintf(stderr,"uso: mdsim entrada.bin saida.bin [núcleos]\n");return 1;}
+  if(argc<3){fprintf(stderr,"uso: mdsim entrada.bin saida.bin [núcleos] [mistura.bin]\n");return 1;}
 #ifdef _OPENMP
   if(argc>3)omp_set_num_threads(atoi(argv[3]));
 #endif
@@ -783,6 +863,7 @@ int main(int argc,char **argv){
   S->stale=xmalloc(n);S->ptsOk=xmalloc(n);S->pStart=xmalloc(sizeof(int)*(n+1));
   S->lastKick=-1;S->rk.a=(uint32_t)(seed+3);S->zp=1e4;S->candStale=1;
   Rec rec;memset(&rec,0,sizeof rec);rec.stride=1;rec.capF=(int)clampd(floor(64e6/(28.0*n)),80,600);
+  if(argc>4&&argv[4][0]){soltaArq=argv[4];soltaChave(S,&c,seed);}
   double t0=now_s();
   Res R=c.proto==1?protoMarshall(S,&c,&rec):c.proto==2?protoGiratorio(S,&c,&rec):protoW(S,&c,&rec);
   double zs=S->zb;for(int i=0;i<n;i++)S->pos[3*i+2]-=zs;S->zp-=zs;S->zb=0;

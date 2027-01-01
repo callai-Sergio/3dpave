@@ -99,6 +99,7 @@ Status: **feito** · **parcial** · **falta** · **bloqueado** (falta dado ou OK
 | S2h–S2l | plano de desempenho, Fase 2 | Molas somadas por par (sem CSR de candidatos), `buildPairs` com grade fina e paralelo, folgas maiores, coluna inicial mais densa, queda mais curta | calibração reduzida (12 rodadas) dentro do ruído | **alta** | **S2i e S2j medidas e descartadas** (2026-11-02, vid1): não ganham tempo depois da Fase 1, ver "S2 Fase 2". Faltam S2k e S2l |
 | S2o–S2s | perfil por amostragem (2026-11-02, vid1) | Forças sem mudar o resultado: cópia local da Sim por núcleo (S2o); só os registros com força, compactados no início da faixa do par, e a soma por partícula lê só esses (S2p); dados das duas cascas carregados uma vez por par (S2q); planos intercalados no teste rápido, uma linha de cache por plano (S2r); `probeIn` sai antes de montar o top4 (S2s) | saída bit a bit igual | alta | **feito** (2026-11-02): idêntica à base em 5 casos × 1/4/16 threads × `-march=native` e `x86-64-v2`; 1200 g 4 threads 292,8 → 253,2 s, 16 threads 96,2 → 86,1 s; giratório 1000 g 4 threads 417,5 → 340,6 s. Ver "S2 forças" |
 | S2t–S2v | plano do Bloco A (2026-12-16, VM de nuvem, 4 núcleos) | S2t: pontos de prova no mundo só onde são usados (`pointsOf`, `ptsOk`, `pointsNeeded` antes da varredura parcial; forças por par calculam o ponto pela rotação de A); S2u: PGO e pacote com AVX2 (`x86-64-v3`); S2v: threads do pacote = núcleos P numa CPU híbrida (`nucleos_desempenho` em `app.py`) e `pacote/medir_threads.py` | saída bit a bit igual | alta | **S2t feito** (2026-12-29, prova completa no vid1: 30 de 30 iguais, 5 casos × 1/4/16 threads × native e x86-64-v2; m1200 com 16 threads: base 80,3 / 81,5 s, S2t 83,9 / 75,0 s, ganho dentro do ruído); na VM: rotações 17,5 → 5,5 s no Marshall 1200 g, total −4 a −7 %. **S2u medido e descartado**: saída igual, ganho dentro do ruído (PGO treinado com 4 threads deixou o 4 threads 4–6× mais lento; com 1 thread, neutro). **S2v sem teste no PC.** Ver "S2t–S2v" |
+| O1, O6 | plano de 25/12, Fase 4 | O1: o servidor do pacote guarda a saída do `mdsim` pelo hash de executável + entrada; O6: o `mdsim` guarda o estado completo no fim da queda (4º argumento) e recomeça dele quando só a compactação muda | `native/mdsim.c` (`misturaSolta`), `pacote/src/pave3d/app.py` (`Guardados`) | saída byte a byte igual à do cálculo inteiro; arquivo danificado é refeito | alta | **feito** (2027-01-01). Ver "O1 e O6" |
 | S5 | BR §6.7 | WebAssembly no navegador; botão "Abrir resultado do servidor" | Ø150 em tempo aceitável; K32 | baixa | falta |
 | S6 | BR §6.8 | Escala de massa; fim do golpe pelo repouso | K12, tempo | baixa | falta |
 | S6a–S6c | plano de desempenho, Fase 3 | dt 4e-5 com escala de inércia nas pedras < 3 mm; 25 golpes simulados por face; assentamento pós-golpe 0,001 s | grade de calibração completa | média | falta (depende das Fases 1–2) |
@@ -241,6 +242,18 @@ Grade `stress/grids/a11_segk.json`, PC local, Node 24.11.1, [W], AVC travado →
 | 1000 g | 2 | 3,70 · 2,92 | 3,31 | 0,39 | 23,4 / 7,16 | 0,46 |
 
 No CP de 250 g uma única faixa da borda vai de 2,5 a 29,7 % de vazios entre sementes: são cordas do círculo com poucos voxels. Mais força tira vazios do miolo (3,5 → 2,0 %) e não muda a borda. Em 1000 g o K14 é estável. Decisão: manter k = 1 e avisar no app. Não mexi no KPI; uma alternativa futura é medir a banheira em anéis (raio) em vez de faixas do diâmetro.
+
+### O1 e O6 (2027-01-01, VM de nuvem de 4 núcleos): cálculos guardados
+
+O fim da queda não depende da compactação, então o `mdsim` grava ali o estado completo (`soltaEstado`) e recomeça dele com saída byte a byte igual. A chave cobre o executável e tudo o que define a queda.
+
+| Caso | Cálculo inteiro | Da mistura guardada | Resultado guardado | Saída |
+|---|---|---|---|---|
+| Marshall PA 11, 964 g, 75 golpes, DEM | 209 s | 175 s (−16 %) | 0 s | IGUAL |
+| Marshall 120 g, 75 golpes, 2 simulados, DEM | 16,6 s | 9,6 s | 0 s | IGUAL |
+| Giratório 120 g, 100 giros, DEM | 10,2 s | 3,3 s | 0 s | IGUAL |
+
+No app, o PA 11 com 50 golpes levou 171 s na primeira vez e 15 s repetido (o resto é voxel, mastique e bolhas). O ganho da mistura guardada é pequeno no Marshall, porque os golpes são ~70 % dos passos, e grande no giratório (reunir + queda: ~65 % dos passos nos exemplos). Falta a prova com 16 threads no vid1.
 
 ### S2t–S2v (2026-12-16, VM de nuvem de 4 núcleos, gcc 13.3, Node 22): Bloco A, ganhos pequenos e uma armadilha grande
 

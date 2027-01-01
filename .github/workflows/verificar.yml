@@ -64,3 +64,13 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: "${{ env.NODE }}" }
       - run: bash stress/cref/ci.sh
+
+  guardados:
+    name: Resultados e misturas guardados
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE }}" }
+      - run: bash stress/cref/ci.sh guardados

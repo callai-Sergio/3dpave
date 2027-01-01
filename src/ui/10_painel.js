@@ -159,7 +159,7 @@ function renderCompaction(st){
   const avc=avcDaAltura(st,c),geo=C.alvoGeo&&st.AVCgeo!=null,fim=geo?st.AVCgeo:st.AVC,nAlvo=geo?'AVC alvo (geométrico)':'AVC alvo';
   const pill=(v,ok,warn,txt)=>`<span class="pill ${ok?'ok':warn?'':'bad'}">${txt}</span>`,I=C.info||{},rows=[];
   const pname={marshall:'Marshall',giratorio:'Giratório (SGC)',w:'[W] pistões'}[C.proto];
-  rows.push(['Protocolo',pname],['Motor da física',C.motor&&C.motor.nome==='C'?`C compilado · ${C.motor.threads} núcleos`:'JavaScript (navegador)'],['Modo de AVC',C.locked||C.stalled?'travado':'livre']);
+  rows.push(['Protocolo',pname],['Motor da física',C.motor&&C.motor.nome==='C'?`C compilado · ${C.motor.threads} núcleos${C.motor.guardado==='resultado'?' · resultado guardado':C.motor.guardado==='mistura'?' · mistura solta guardada':''}`:'JavaScript (navegador)'],['Modo de AVC',C.locked||C.stalled?'travado':'livre']);
   if(C.proto==='marshall')rows.push(['Golpes por face',I.ns<I.golpes?`${I.golpes} (${I.ns} simulados)`:fmt(I.golpes,0)]);
   if(C.proto==='giratorio')rows.push(['Giros',I.ns<I.N?`${I.N} (${I.ns} simulados)`:fmt(I.N,0)]);
   if(I.film!=null)rows.push(['Película de mastique (entre pedras)',fmt(I.film,2)+' mm']);
