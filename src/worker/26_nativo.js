@@ -57,16 +57,19 @@ function compactarNativo(cfg,P,lib,NA,comp,send,probe){
   const info=proto==='marshall'?{golpes:I[0],ns:I[1],v0:I[2],Mh:I[3],E:I[4],film:I[5],tFilm:I[6],AVCsolto:I[7],AVCcomp:I[8],mu:I[9],tB:I[10]}
     :proto==='giratorio'?{N:I[0],ns:I[1],Fp:I[2],ang:I[3],Tg:I[4],film:I[5],tFilm:I[6],AVCsolto:I[7],AVCcomp:I[8],mu:I[9],tB:I[10]}:null;
   return {S,Ps,n,out:{maxov:H.maxov},forced:!!H.forced,stalled:!!H.stalled,Hf:H.Hf,hist:H.hist,locked:!!H.locked,dH:H.dH,
-    Hsolto:H.Hsolto>=0&&proto!=='w'?H.Hsolto:undefined,Hcomp:H.Hcomp,info,anim:H.anim,raised,pen:H.pen,motor:{nome:'C',threads:H.threads},rawOut};
+    Hsolto:H.Hsolto>=0&&proto!=='w'?H.Hsolto:undefined,Hcomp:H.Hcomp,info,anim:H.anim,raised,pen:H.pen,motor:{nome:'C',threads:H.threads,guardado:send.guardado||''},rawOut};
 }
 
 // envio no app: POST síncrono (permitido em workers) para o servidor local do mini app, que roda o mdsim
+// send.guardado: 'resultado' ou 'mistura' quando o servidor aproveitou um cálculo anterior (pacote/src/pave3d/app.py, Guardados)
 function nativeSendXHR(nat){
-  return buf=>{
+  const send=buf=>{
     const x=new XMLHttpRequest();
     x.open('POST',`${nat.base}native/mdsim?t=${encodeURIComponent(nat.token)}`,false);
     x.responseType='arraybuffer';x.setRequestHeader('Content-Type','application/octet-stream');x.send(buf);
     if(x.status!==200)throw new Error(`mdsim: HTTP ${x.status}`);
+    send.guardado=x.getResponseHeader('X-3dpave-Guardado')||'';
     return x.response;
   };
+  return send;
 }
